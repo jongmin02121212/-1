@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>공사보드판 v1.3</title>
+<title>공사보드판 v1.4</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -104,16 +104,18 @@
   .card { background: var(--bg-card); padding: 14px; border-radius: 12px; box-shadow: var(--shadow-card); margin-bottom: 12px; }
   h3 { margin: 0 0 11px 0; font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .h3-actions { display: flex; gap: 5px; }
-  .row { display: flex; gap: 6px; align-items: center; margin-bottom: 9px; }
+  .row { display: flex; gap: 6px; align-items: center; margin-bottom: 9px; position: relative; }
   .row:last-child { margin-bottom: 0; }
   .row label { width: 64px; font-size: 13px; font-weight: bold; color: var(--text-sub); flex-shrink: 0; }
   input[type="text"], select, textarea { flex: 1; padding: 9px; border: 1px solid var(--border-input); border-radius: 8px; font-size: 14px; background: var(--bg-subtle); color: var(--text-main); min-width: 0; box-sizing: border-box; }
   textarea { resize: vertical; min-height: 54px; line-height: 1.35; }
-  select.hist-select { max-width: 96px; font-size: 12px; background: var(--bg-soft); color: var(--accent); font-weight: 600; border-color: var(--border-mid); }
+  select.hist-select { max-width: 92px; font-size: 12px; background: var(--bg-soft); color: var(--accent); font-weight: 600; border-color: var(--border-mid); }
   input[type="range"] { flex: 1; accent-color: var(--accent); }
   button { padding: 9px 10px; border: none; border-radius: 8px; font-weight: bold; font-size: 12.5px; cursor: pointer; flex-shrink: 0; }
   .btn-xs { padding: 5px 8px; font-size: 11.5px; border-radius: 6px; }
   .btn-clear { background: var(--bg-soft); color: var(--text-muted); border: 1px solid var(--border-mid); padding: 8px 9px; font-size: 13px; }
+  .btn-cal { background: var(--soft-blue-bg); color: #60a5fa; border: 1px solid var(--soft-blue-border); padding: 8px 9px; font-size: 14px; line-height: 1; }
+  body:not(.dark) .btn-cal { color: #007aff; }
   .btn-sub { background: var(--btn-sub-bg); color: var(--btn-sub-text); }
   .btn-blue { background: var(--accent); color: #fff; }
   .btn-soft-blue { background: var(--soft-blue-bg); color: #60a5fa; border: 1px solid var(--soft-blue-border); }
@@ -127,6 +129,22 @@
   .btn-camera { flex: 1.3; background: var(--accent); color: #fff; font-size: 15px; padding: 13px; }
   .btn-album { flex: 1; background: #5856d6; color: #fff; font-size: 15px; padding: 13px; }
   .btn-save { background: #34c759; color: #fff; width: 100%; font-size: 15px; padding: 13px; margin-top: 10px; }
+
+  .cal-popover { display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(320px, calc(100vw - 28px)); background: var(--bg-modal); border: 1px solid var(--border-mid); border-radius: 14px; padding: 12px; box-shadow: 0 14px 32px rgba(0,0,0,0.35); z-index: 60; }
+  .cal-popover.open { display: block; }
+  .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .cal-title { font-size: 14px; font-weight: 800; color: var(--text-main); }
+  .cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+  .cal-weekdays span:first-child { color: #ff3b30; }
+  .cal-weekdays span:last-child { color: #007aff; }
+  .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .cal-day { height: 34px; border: none; border-radius: 8px; background: transparent; color: var(--text-main); font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 0; }
+  .cal-day:hover:not(:disabled) { background: var(--bg-soft); }
+  .cal-day:disabled { opacity: 0.25; cursor: default; }
+  .cal-day.sun { color: #ff3b30; }
+  .cal-day.sat { color: #007aff; }
+  .cal-day.selected { background: var(--accent) !important; color: #fff !important; font-weight: 800; }
+  .cal-foot { display: flex; gap: 6px; margin-top: 9px; }
 
   .tpl-box { background: var(--bg-subtle); border: 1px solid var(--border-soft); border-radius: 10px; padding: 10px; }
   .tpl-badge { font-size: 11px; font-weight: bold; color: var(--tpl-badge-text); background: var(--tpl-badge-bg); padding: 3px 8px; border-radius: 10px; }
@@ -194,7 +212,7 @@
 <div class="app-header">
   <div class="title-wrap">
     <h2>🚧 공사보드판</h2>
-    <span class="ver-badge">v1.3</span>
+    <span class="ver-badge">v1.4</span>
     <button class="btn-soft-blue btn-xs" onclick="openChangelogModal()">업데이트 내용</button>
   </div>
   <div class="header-actions">
@@ -289,7 +307,8 @@
 
     <div class="row" id="wrap-f3">
       <label>일자</label>
-      <input type="text" id="f3">
+      <input type="text" id="f3" placeholder="예: 2026.12.17">
+      <button class="btn-cal" title="달력에서 날짜 선택" onclick="toggleCalendarPopup(event)">📅</button>
       <select class="hist-select" id="sel-f3" onchange="applyHistorySelect('f3', this)"><option value="">최근 일자</option></select>
       <button class="btn-clear" title="일자 지우기" onclick="clearInputField('f3')">×</button>
     </div>
@@ -343,6 +362,24 @@
   </div>
 
   <button class="btn-next" onclick="switchTab(2)">다음 단계로 (사진촬영 📷) ›</button>
+</div>
+
+<!-- ================= 일자 선택 달력 팝업 ================= -->
+<div class="cal-popover" id="calendarPopover" onclick="event.stopPropagation()">
+  <div class="cal-head">
+    <button class="btn-sub btn-xs" onclick="changeCalendarMonth(-1)">‹</button>
+    <span class="cal-title" id="calMonthTitle">2026년 12월</span>
+    <button class="btn-sub btn-xs" onclick="changeCalendarMonth(1)">›</button>
+  </div>
+  <div class="cal-weekdays">
+    <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+  </div>
+  <div class="cal-days" id="calDaysGrid"></div>
+  <div class="cal-foot">
+    <button class="btn-soft-blue btn-xs" style="flex:1;" onclick="pickTodayDate()">오늘</button>
+    <button class="btn-sub btn-xs" style="flex:1;" onclick="clearDateFromCalendar()">지우기</button>
+    <button class="btn-sub btn-xs" style="flex:1;" onclick="closeCalendarPopup()">닫기</button>
+  </div>
 </div>
 
 <!-- ================= [탭 2] 사진촬영 ================= -->
@@ -506,12 +543,18 @@
 <div class="modal-backdrop" id="changelogModal">
   <div class="modal-card">
     <div class="modal-head">
-      <h4>📋 업데이트 내용 (v1.3)</h4>
+      <h4>📋 업데이트 내용 (v1.4)</h4>
       <button class="btn-sub btn-xs" onclick="closeChangelogModal()">닫기</button>
     </div>
     <div class="changelog-list">
       <div class="changelog-item">
-        <div class="changelog-ver">v1.3 (최신)</div>
+        <div class="changelog-ver">v1.4 (최신)</div>
+        <ul>
+          <li>일자 입력칸에 <b>달력 선택 팝업</b> 추가 (날짜 클릭·오늘·지우기 지원) 및 직접 글씨 입력 실시간 반영 유지</li>
+        </ul>
+      </div>
+      <div class="changelog-item">
+        <div class="changelog-ver">v1.3</div>
         <ul>
           <li>상단 버전 옆에 <b>업데이트 내용</b> 버튼 및 팝업 추가</li>
         </ul>
@@ -604,7 +647,7 @@
 </div>
 
 <script>
-const APP_VERSION = 'v1.3';
+const APP_VERSION = 'v1.4';
 const ALL_FIELDS = ['f1', 'f2', 'f3', 'f4', 'fManhole', 'f5', 'f6', 'f7', 'f8', 'f9'];
 const SINGLE_ROW_WIDTH_FIELDS = ['f2', 'f3', 'f4', 'fManhole', 'f5'];
 const FIELD_LABELS = {
@@ -712,10 +755,113 @@ let dragOffset = { x: 0, y: 0 };
 let fieldHistory = { f1: [], f2: [], f3: [], f4: [], f6: [], f7: [] };
 let editingHistIndex = null;
 let hideHandlesForExport = false;
+let calViewYear = new Date().getFullYear();
+let calViewMonth = new Date().getMonth();
 
 const inputPreviewCanvasEl = document.getElementById('inputPreviewCanvas');
 const shootCanvasEl = document.getElementById('shootCanvas');
 const editCanvasEl = document.getElementById('editCanvas');
+
+function parseDateFromText(raw) {
+  const m = (raw || '').trim().match(/^(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})$/);
+  if (!m) return null;
+  const y = parseInt(m[1], 10);
+  const mo = parseInt(m[2], 10) - 1;
+  const d = parseInt(m[3], 10);
+  const dt = new Date(y, mo, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo || dt.getDate() !== d) return null;
+  return dt;
+}
+
+function formatDateDot(dt) {
+  return `${dt.getFullYear()}.${String(dt.getMonth() + 1).padStart(2, '0')}.${String(dt.getDate()).padStart(2, '0')}`;
+}
+
+function toggleCalendarPopup(e) {
+  if (e) e.stopPropagation();
+  const pop = document.getElementById('calendarPopover');
+  if (pop.classList.contains('open')) {
+    closeCalendarPopup();
+    return;
+  }
+  const cur = parseDateFromText(document.getElementById('f3').value) || new Date();
+  calViewYear = cur.getFullYear();
+  calViewMonth = cur.getMonth();
+  renderCalendarDays();
+  pop.classList.add('open');
+}
+
+function closeCalendarPopup() {
+  document.getElementById('calendarPopover').classList.remove('open');
+}
+
+function changeCalendarMonth(delta) {
+  const dt = new Date(calViewYear, calViewMonth + delta, 1);
+  calViewYear = dt.getFullYear();
+  calViewMonth = dt.getMonth();
+  renderCalendarDays();
+}
+
+function renderCalendarDays() {
+  document.getElementById('calMonthTitle').textContent = `${calViewYear}년 ${calViewMonth + 1}월`;
+  const grid = document.getElementById('calDaysGrid');
+  grid.innerHTML = '';
+
+  const firstDow = new Date(calViewYear, calViewMonth, 1).getDay();
+  const lastDate = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+  const selectedStr = document.getElementById('f3').value.trim();
+
+  for (let i = 0; i < firstDow; i++) {
+    const blank = document.createElement('button');
+    blank.type = 'button';
+    blank.className = 'cal-day';
+    blank.disabled = true;
+    grid.appendChild(blank);
+  }
+
+  for (let day = 1; day <= lastDate; day++) {
+    const dt = new Date(calViewYear, calViewMonth, day);
+    const dow = dt.getDay();
+    const formatted = formatDateDot(dt);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cal-day';
+    if (dow === 0) btn.classList.add('sun');
+    if (dow === 6) btn.classList.add('sat');
+    if (formatted === selectedStr) btn.classList.add('selected');
+    btn.textContent = String(day);
+    btn.onclick = () => {
+      document.getElementById('f3').value = formatted;
+      syncEditInputsFromMain();
+      recordValue('f3', formatted);
+      saveAndDraw();
+      closeCalendarPopup();
+    };
+    grid.appendChild(btn);
+  }
+}
+
+function pickTodayDate() {
+  const now = new Date();
+  const formatted = formatDateDot(now);
+  document.getElementById('f3').value = formatted;
+  syncEditInputsFromMain();
+  recordValue('f3', formatted);
+  saveAndDraw();
+  closeCalendarPopup();
+}
+
+function clearDateFromCalendar() {
+  document.getElementById('f3').value = '';
+  syncEditInputsFromMain();
+  saveAndDraw();
+  closeCalendarPopup();
+}
+
+document.addEventListener('click', () => {
+  closeCalendarPopup();
+});
 
 function openChangelogModal() {
   document.getElementById('changelogModal').classList.add('open');
@@ -937,7 +1083,7 @@ function resetInputFields() {
       if (el) el.value = tpl.fields[fid];
     });
   }
-  document.getElementById('f3').value = formatToday();
+  document.getElementById('f3').value = formatDateDot(new Date());
   syncEditInputsFromMain();
   saveAndDraw();
 }
@@ -1186,6 +1332,7 @@ function persistTemplates() {
 }
 
 function switchTab(num) {
+  closeCalendarPopup();
   [1, 2, 3, 4].forEach(n => {
     document.getElementById(`tabBtn-${n}`).classList.toggle('active', n === num);
     document.getElementById(`tab-${n}`).classList.toggle('active', n === num);
@@ -1445,11 +1592,6 @@ async function renderRecentPhotos() {
   });
 }
 
-function formatToday() {
-  const t = new Date();
-  return `${t.getFullYear()}.${String(t.getMonth()+1).padStart(2,'0')}.${String(t.getDate()).padStart(2,'0')}`;
-}
-
 function setScaleValue(val) {
   const clamped = Math.min(Math.max(parseInt(val, 10) || 44, 25), 75);
   document.getElementById('boardScale').value = String(clamped);
@@ -1468,7 +1610,7 @@ window.onload = function() {
   const savedTheme = localStorage.getItem('boardTheme') || 'light';
   applyTheme(savedTheme);
 
-  document.getElementById('f3').value = formatToday();
+  document.getElementById('f3').value = formatDateDot(new Date());
   const saved = JSON.parse(localStorage.getItem('boardConfig') || '{}');
   ALL_FIELDS.forEach(id => { if (saved[id] !== undefined) document.getElementById(id).value = saved[id]; });
   if (saved.roomCode) document.getElementById('roomCode').value = saved.roomCode;
