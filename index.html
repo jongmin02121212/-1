@@ -260,7 +260,7 @@
     </div>
     <div class="canvas-wrap" id="shootCanvasWrap">
       <canvas id="shootCanvas"></canvas>
-      <div class="hint">보드판 몸통을 끌면 이동, 오른쪽 아래 파란 점을 끌거나 아래 슬라이더로 크기를 조절하세요.</div>
+      <div class="hint">보드판 몸통을 끌면 이동, 오른쪽 아래 파란 점을 끌거나 아래 슬라이더로 크기를 조절하세요. (저장 시 점은 자동으로 사라집니다.)</div>
       <div class="shoot-scale-box">
         <div class="row">
           <label>보드 크기</label>
@@ -575,6 +575,7 @@ let dragMode = null;
 let dragOffset = { x: 0, y: 0 };
 let fieldHistory = { f1: [], f2: [], f3: [], f4: [], f6: [], f7: [] };
 let editingHistIndex = null;
+let hideHandlesForExport = false;
 
 const inputPreviewCanvasEl = document.getElementById('inputPreviewCanvas');
 const shootCanvasEl = document.getElementById('shootCanvas');
@@ -1571,7 +1572,12 @@ async function saveToGallery() {
   const fileName = `${baseName.replace(/[^a-zA-Z0-9가-힣_-]/g, '_')}.jpg`;
   const targetCanvas = getActiveCanvas();
 
+  hideHandlesForExport = true;
+  draw();
+
   targetCanvas.toBlob(async (blob) => {
+    hideHandlesForExport = false;
+    draw();
     if (!blob) return;
     const file = new File([blob], fileName, { type: 'image/jpeg' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -1587,6 +1593,8 @@ async function saveToGallery() {
 
 function drawOnCanvas(canvasEl, options = {}) {
   const { isInputPreview = false, showDiaHandles = false } = options;
+  const shouldShowHandles = !hideHandlesForExport && !isInputPreview;
+  const shouldShowDia = shouldShowHandles && showDiaHandles;
   const ctx = canvasEl.getContext('2d');
   const useImg = !isInputPreview && loadedImg;
   const w = useImg ? loadedImg.width : 800;
@@ -1807,7 +1815,7 @@ function drawOnCanvas(canvasEl, options = {}) {
         drawText(r.rightVal, bx + col1, midY, rowW - col1, r.rightFid);
       }
 
-      if (showDiaHandles && hasDia) {
+      if (shouldShowDia && hasDia) {
         const hrSmall = Math.max(7, Math.round(bw * 0.018));
         diaVHandle = {
           x: Math.round((diaLeft + diaRight) / 2),
@@ -1829,7 +1837,7 @@ function drawOnCanvas(canvasEl, options = {}) {
     curTop += rh;
   });
 
-  if (!isInputPreview) {
+  if (shouldShowHandles) {
     const hr = Math.max(9, Math.round(bw * 0.024));
     const hx = bx + maxRowW;
     const hy = by + totalH;
@@ -1845,7 +1853,7 @@ function drawOnCanvas(canvasEl, options = {}) {
     ctx.stroke();
     ctx.restore();
 
-    if (showDiaHandles && diaVHandle) {
+    if (shouldShowDia && diaVHandle) {
       ctx.save();
       ctx.beginPath();
       ctx.arc(diaVHandle.x, diaVHandle.y, diaVHandle.r, 0, Math.PI * 2);
@@ -1857,7 +1865,7 @@ function drawOnCanvas(canvasEl, options = {}) {
       ctx.restore();
     }
 
-    if (showDiaHandles && diaHHandle) {
+    if (shouldShowDia && diaHHandle) {
       ctx.save();
       ctx.beginPath();
       ctx.arc(diaHHandle.x, diaHHandle.y, diaHHandle.r, 0, Math.PI * 2);
@@ -1868,6 +1876,8 @@ function drawOnCanvas(canvasEl, options = {}) {
       ctx.stroke();
       ctx.restore();
     }
+  } else if (!isInputPreview) {
+    handleBox = { x: 0, y: 0, r: 0 };
   }
 }
 
