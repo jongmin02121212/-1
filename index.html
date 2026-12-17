@@ -77,9 +77,6 @@
   .grid-2col .mini-field { display: flex; flex-direction: column; gap: 4px; }
   .grid-2col label { font-size: 12px; font-weight: bold; color: #333; }
 
-  .inline-resize-bar { display: flex; align-items: center; gap: 6px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 8px; margin-bottom: 9px; }
-  .inline-resize-bar span.ir-lbl { font-size: 11.5px; font-weight: bold; color: #334155; flex-shrink: 0; }
-
   .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 50; align-items: center; justify-content: center; padding: 14px; }
   .modal-backdrop.open { display: flex; }
   .modal-card { width: 100%; max-width: 440px; max-height: 85vh; background: #fff; border-radius: 14px; padding: 14px; box-shadow: 0 10px 28px rgba(0,0,0,0.25); display: flex; flex-direction: column; }
@@ -155,6 +152,17 @@
     </div>
     <div class="sync-help">
       • 같은 현장 팀원에게 <b>공유 복사</b>를 눌러 카톡 등으로 보내고, 받은 사람은 <b>불러오기</b>를 누르면 공사명·공사구간이 즉시 맞춰집니다.
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>
+      <span>👁️ 실시간 보드판 미리보기</span>
+      <button class="btn-soft-blue btn-xs" onclick="openSizeModal()">항목별 크기</button>
+    </h3>
+    <div class="canvas-wrap" id="inputPreviewWrap">
+      <canvas id="inputPreviewCanvas"></canvas>
+      <div class="hint">입력·수정·삭제할 때마다 실시간으로 바뀝니다.</div>
     </div>
   </div>
 
@@ -236,17 +244,6 @@
     </div>
   </div>
 
-  <div class="card">
-    <h3>
-      <span>👁️ 실시간 보드판 미리보기</span>
-      <button class="btn-soft-blue btn-xs" onclick="openSizeModal()">항목별 크기</button>
-    </h3>
-    <div class="canvas-wrap" id="inputPreviewWrap">
-      <canvas id="inputPreviewCanvas"></canvas>
-      <div class="hint">입력·수정·삭제 즉시 반영됩니다. 몸통 끌기 = 이동, 오른쪽 아래 파란 점 끌기 = 크기 조절</div>
-    </div>
-  </div>
-
   <button class="btn-next" onclick="switchTab(2)">다음 단계로 (사진촬영 📷) ›</button>
 </div>
 
@@ -262,7 +259,7 @@
     </div>
     <div class="canvas-wrap" id="shootCanvasWrap">
       <canvas id="shootCanvas"></canvas>
-      <div class="hint">보드판 몸통을 끌면 이동, 오른쪽 아래 파란 점을 끌면 크기가 조절됩니다.</div>
+      <div class="hint">보드판 몸통을 끌면 이동, 오른쪽 아래 파란 점을 끌면 전체 크기가 조절됩니다.</div>
       <button class="btn-save" id="saveBtnShoot" style="display:none;" onclick="saveToGallery()">💾 갤러리(사진 앱)에 저장</button>
       <button class="btn-sub" id="goEditBtn" style="display:none; width:100%; margin-top:8px; padding:11px;" onclick="switchTab(3)">✏️ 글자·위치·크기 바로 수정 (3번 탭)</button>
       <div class="hint" id="saveHintShoot" style="display:none;">
@@ -295,7 +292,7 @@
     </h3>
     <div class="canvas-wrap" id="editCanvasWrap">
       <canvas id="editCanvas"></canvas>
-      <div class="hint">보드판을 끌면 이동, 오른쪽 아래 파란 점을 끌면 크기가 조절됩니다.</div>
+      <div class="hint">보드판 몸통 끌기 = 이동 · 우하단 파란 점 끌기 = 전체 크기 · <b>관경 칸 위·아래·오른쪽 주황 점 끌기 = 관경 크기 조절</b></div>
     </div>
   </div>
 
@@ -365,13 +362,6 @@
         <label>관경</label>
         <input type="text" id="e-f7" data-sync="f7">
       </div>
-    </div>
-    <div class="inline-resize-bar" id="ewrap-f7-size">
-      <span class="ir-lbl">관경 크기</span>
-      <input type="range" id="editDiaFontScale" min="60" max="180" step="5" value="100" oninput="onEditDiaSizeInput(this.value)">
-      <span class="val-badge" id="editDiaFontBadge">100%</span>
-      <button class="btn-sub btn-xs" onclick="onEditDiaSizeInput(75)">작게</button>
-      <button class="btn-sub btn-xs" onclick="onEditDiaSizeInput(100)">기본</button>
     </div>
     <div class="grid-2col">
       <div class="mini-field" id="ewrap-f8">
@@ -564,8 +554,10 @@ let currentPhotoId = null;
 let currentPos = 'TL';
 let boardBox = { x: 0, y: 0, w: 0, h: 0 };
 let handleBox = { x: 0, y: 0, r: 0 };
+let diaVHandle = null; // { x, y, r, topY, baseRowH }
+let diaHHandle = null; // { x, y, r, leftX, rightX }
 let relPos = { x: 0.025, y: 0.025 };
-let dragMode = null;
+let dragMode = null; // 'move' | 'resize' | 'diaHeight' | 'diaWidth' | null
 let dragOffset = { x: 0, y: 0 };
 let fieldHistory = { f1: [], f2: [], f3: [], f4: [], f6: [], f7: [] };
 let editingHistIndex = null;
@@ -575,31 +567,8 @@ const shootCanvasEl = document.getElementById('shootCanvas');
 const editCanvasEl = document.getElementById('editCanvas');
 
 function getActiveCanvas() {
-  if (document.getElementById('tab-1').classList.contains('active')) return inputPreviewCanvasEl;
   if (document.getElementById('tab-3').classList.contains('active')) return editCanvasEl;
   return shootCanvasEl;
-}
-
-function syncEditDiaControls() {
-  const pct = Math.round((fontScales.f7 || 1) * 100);
-  const slider = document.getElementById('editDiaFontScale');
-  const badge = document.getElementById('editDiaFontBadge');
-  if (slider) slider.value = String(pct);
-  if (badge) badge.textContent = `${pct}%`;
-}
-
-function onEditDiaSizeInput(val) {
-  const clamped = Math.min(Math.max(parseInt(val, 10) || 100, 60), 180);
-  fontScales.f7 = clamped / 100;
-  if (clamped < 100) {
-    rowScales.f7 = Math.max(0.75, Number((clamped / 100).toFixed(2)));
-  } else if (clamped > 100) {
-    rowScales.f7 = Math.max(rowScales.f7 || 1, Number((clamped / 100).toFixed(2)));
-  } else {
-    rowScales.f7 = DEFAULT_ROW_SCALES.f7;
-  }
-  syncEditDiaControls();
-  saveAndDraw();
 }
 
 function getWrapId(fieldId, isEdit = false) {
@@ -615,8 +584,6 @@ function applyVisibleFieldsUI() {
     if (mainWrap) mainWrap.style.display = show ? 'flex' : 'none';
     if (editWrap) editWrap.style.display = show ? 'flex' : 'none';
   });
-  const diaSizeBar = document.getElementById('ewrap-f7-size');
-  if (diaSizeBar) diaSizeBar.style.display = visibleFields.f7 ? 'flex' : 'none';
 }
 
 function openColumnModal() {
@@ -676,7 +643,6 @@ function openSizeModal() {
     resetOne.onclick = () => {
       rowScales[fid] = DEFAULT_ROW_SCALES[fid];
       fontScales[fid] = DEFAULT_FONT_SCALES[fid];
-      syncEditDiaControls();
       saveAndDraw();
       openSizeModal();
     };
@@ -720,7 +686,6 @@ function openSizeModal() {
     fInput.oninput = () => {
       fontScales[fid] = parseInt(fInput.value, 10) / 100;
       fBadge.textContent = `${fInput.value}%`;
-      if (fid === 'f7') syncEditDiaControls();
       saveAndDraw();
     };
     fRow.append(fLbl, fInput, fBadge);
@@ -739,7 +704,6 @@ function closeSizeModal() {
 function resetAllFieldSizes() {
   rowScales = { ...DEFAULT_ROW_SCALES };
   fontScales = { ...DEFAULT_FONT_SCALES };
-  syncEditDiaControls();
   saveAndDraw();
   openSizeModal();
 }
@@ -894,7 +858,6 @@ function initTemplates(savedTemplates, savedActiveId, savedVisibleFields, savedR
   fontScales = { ...DEFAULT_FONT_SCALES, ...(active && active.fontScales ? active.fontScales : {}), ...(savedFontScales || {}) };
   renderTemplateSelect();
   applyVisibleFieldsUI();
-  syncEditDiaControls();
 }
 
 function renderTemplateSelect() {
@@ -930,7 +893,6 @@ function loadSelectedTemplate(tplId) {
   rowScales = { ...DEFAULT_ROW_SCALES, ...(tpl.rowScales || {}) };
   fontScales = { ...DEFAULT_FONT_SCALES, ...(tpl.fontScales || {}) };
   applyVisibleFieldsUI();
-  syncEditDiaControls();
   renderTemplateSelect();
 
   if (tpl.fields) {
@@ -1027,7 +989,6 @@ function switchTab(num) {
     renderTemplateSelect();
     applyVisibleFieldsUI();
     syncEditInputsFromMain();
-    syncEditDiaControls();
   }
   draw();
   if (num === 4) renderRecentPhotos();
@@ -1205,7 +1166,6 @@ async function restorePhotoRecord(id) {
   if (rec.rowScales) rowScales = { ...DEFAULT_ROW_SCALES, ...rec.rowScales };
   if (rec.fontScales) fontScales = { ...DEFAULT_FONT_SCALES, ...rec.fontScales };
   applyVisibleFieldsUI();
-  syncEditDiaControls();
   renderTemplateSelect();
   ALL_FIELDS.forEach(fid => { if (rec.fields && rec.fields[fid] !== undefined) document.getElementById(fid).value = rec.fields[fid]; });
   syncEditInputsFromMain();
@@ -1421,9 +1381,28 @@ function getCanvasCoords(canvas, cx, cy) {
   return { x: (cx - rect.left) * (canvas.width / rect.width), y: (cy - rect.top) * (canvas.height / rect.height) };
 }
 
-[inputPreviewCanvasEl, shootCanvasEl, editCanvasEl].forEach(c => {
+[shootCanvasEl, editCanvasEl].forEach(c => {
   c.addEventListener('pointerdown', (e) => {
     const pt = getCanvasCoords(c, e.clientX, e.clientY);
+
+    if (c === editCanvasEl && diaVHandle) {
+      const hitV = Math.max(diaVHandle.r * 1.9, 26);
+      if (Math.hypot(pt.x - diaVHandle.x, pt.y - diaVHandle.y) <= hitV) {
+        dragMode = 'diaHeight';
+        e.preventDefault();
+        return;
+      }
+    }
+
+    if (c === editCanvasEl && diaHHandle) {
+      const hitH = Math.max(diaHHandle.r * 1.9, 26);
+      if (Math.hypot(pt.x - diaHHandle.x, pt.y - diaHHandle.y) <= hitH) {
+        dragMode = 'diaWidth';
+        e.preventDefault();
+        return;
+      }
+    }
+
     const hitR = Math.max(handleBox.r * 1.8, 24);
     const distHandle = Math.hypot(pt.x - handleBox.x, pt.y - handleBox.y);
     if (handleBox.r > 0 && distHandle <= hitR) {
@@ -1431,6 +1410,7 @@ function getCanvasCoords(canvas, cx, cy) {
       e.preventDefault();
       return;
     }
+
     if (pt.x >= boardBox.x && pt.x <= boardBox.x + boardBox.w && pt.y >= boardBox.y && pt.y <= boardBox.y + boardBox.h) {
       dragMode = 'move';
       dragOffset = { x: pt.x - boardBox.x, y: pt.y - boardBox.y };
@@ -1443,6 +1423,23 @@ window.addEventListener('pointermove', (e) => {
   if (!dragMode) return;
   const c = getActiveCanvas();
   const pt = getCanvasCoords(c, e.clientX, e.clientY);
+
+  if (dragMode === 'diaHeight' && diaVHandle && diaVHandle.baseRowH > 0) {
+    const nextH = Math.max(diaVHandle.baseRowH * 0.6, pt.y - diaVHandle.topY);
+    const nextScale = Math.min(Math.max(nextH / diaVHandle.baseRowH, 0.6), 2.5);
+    rowScales.f7 = Number(nextScale.toFixed(2));
+    fontScales.f7 = Number(Math.min(Math.max(nextScale, 0.6), 1.8).toFixed(2));
+    draw();
+    return;
+  }
+
+  if (dragMode === 'diaWidth' && diaHHandle) {
+    const span = Math.max(30, diaHHandle.rightX - diaHHandle.leftX);
+    const ratio = Math.min(Math.max((pt.x - diaHHandle.leftX) / span, 0.6), 1.8);
+    fontScales.f7 = Number(ratio.toFixed(2));
+    draw();
+    return;
+  }
 
   if (dragMode === 'resize') {
     const baseW = loadedImg ? c.width : 800;
@@ -1528,12 +1525,18 @@ async function saveToGallery() {
   }, 'image/jpeg', 0.92);
 }
 
-function drawOnCanvas(canvasEl, isInputPreview = false) {
+function drawOnCanvas(canvasEl, options = {}) {
+  const { isInputPreview = false, showDiaHandles = false } = options;
   const ctx = canvasEl.getContext('2d');
   const useImg = !isInputPreview && loadedImg;
   const w = useImg ? loadedImg.width : 800;
-  const h = useImg ? loadedImg.height : (isInputPreview ? 460 : 600);
+  const h = useImg ? loadedImg.height : (isInputPreview ? 440 : 600);
   canvasEl.width = w; canvasEl.height = h;
+
+  if (showDiaHandles) {
+    diaVHandle = null;
+    diaHHandle = null;
+  }
 
   if (useImg) {
     ctx.drawImage(loadedImg, 0, 0, w, h);
@@ -1549,7 +1552,7 @@ function drawOnCanvas(canvasEl, isInputPreview = false) {
   const scaleRatio = parseInt(document.getElementById('boardScale').value, 10) / 100;
   const bw = useImg
     ? Math.round(w * scaleRatio)
-    : (isInputPreview ? Math.round(620 * (scaleRatio / 0.44)) : Math.round(760 * (scaleRatio / 0.44) * 0.5));
+    : (isInputPreview ? Math.round(600 * (scaleRatio / 0.44)) : Math.round(760 * (scaleRatio / 0.44) * 0.5));
   const baseRowH = Math.round(bw * 0.095);
   const baseFontSize = Math.round(baseRowH * 0.52);
   const lineW = Math.max(2, Math.round(bw * 0.004));
@@ -1704,6 +1707,10 @@ function drawOnCanvas(canvasEl, isInputPreview = false) {
       drawText(r.label, bx, midY, col1, r.fid);
       drawText(r.value, bx + col1, midY, bw - col1, r.fid);
     } else if (r.type === 'pair') {
+      const hasDia = r.rightFid === 'f7' && r.rightShow;
+      const diaLeft = r.leftShow ? bx + col4 : bx + col1;
+      const diaRight = bx + bw;
+
       if (r.leftShow && r.rightShow) {
         [col1, col3, col4].forEach(cx => {
           ctx.beginPath();
@@ -1730,6 +1737,24 @@ function drawOnCanvas(canvasEl, isInputPreview = false) {
         drawText(r.rightLabel, bx, midY, col1, r.rightFid);
         drawText(r.rightVal, bx + col1, midY, bw - col1, r.rightFid);
       }
+
+      if (showDiaHandles && hasDia) {
+        const hrSmall = Math.max(7, Math.round(bw * 0.018));
+        diaVHandle = {
+          x: Math.round((diaLeft + diaRight) / 2),
+          y: curTop + rh,
+          r: hrSmall,
+          topY: curTop,
+          baseRowH
+        };
+        diaHHandle = {
+          x: diaRight,
+          y: midY,
+          r: hrSmall,
+          leftX: diaLeft,
+          rightX: diaRight
+        };
+      }
     }
 
     curTop += rh;
@@ -1750,13 +1775,37 @@ function drawOnCanvas(canvasEl, isInputPreview = false) {
     ctx.strokeStyle = '#ffffff';
     ctx.stroke();
     ctx.restore();
+
+    if (showDiaHandles && diaVHandle) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(diaVHandle.x, diaVHandle.y, diaVHandle.r, 0, Math.PI * 2);
+      ctx.fillStyle = '#ff9500';
+      ctx.fill();
+      ctx.lineWidth = Math.max(2, Math.round(diaVHandle.r * 0.25));
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (showDiaHandles && diaHHandle) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(diaHHandle.x, diaHHandle.y, diaHHandle.r, 0, Math.PI * 2);
+      ctx.fillStyle = '#ff9500';
+      ctx.fill();
+      ctx.lineWidth = Math.max(2, Math.round(diaHHandle.r * 0.25));
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 }
 
 function draw() {
-  drawOnCanvas(inputPreviewCanvasEl, true);
-  drawOnCanvas(shootCanvasEl, false);
-  drawOnCanvas(editCanvasEl, false);
+  drawOnCanvas(inputPreviewCanvasEl, { isInputPreview: true });
+  drawOnCanvas(shootCanvasEl, { isInputPreview: false, showDiaHandles: false });
+  drawOnCanvas(editCanvasEl, { isInputPreview: false, showDiaHandles: true });
 }
 
 function forceReload() {
