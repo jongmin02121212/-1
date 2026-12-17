@@ -77,6 +77,9 @@
   .grid-2col .mini-field { display: flex; flex-direction: column; gap: 4px; }
   .grid-2col label { font-size: 12px; font-weight: bold; color: #333; }
 
+  .inline-resize-bar { display: flex; align-items: center; gap: 6px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 8px; margin-bottom: 9px; }
+  .inline-resize-bar span.ir-lbl { font-size: 11.5px; font-weight: bold; color: #334155; flex-shrink: 0; }
+
   .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 50; align-items: center; justify-content: center; padding: 14px; }
   .modal-backdrop.open { display: flex; }
   .modal-card { width: 100%; max-width: 440px; max-height: 85vh; background: #fff; border-radius: 14px; padding: 14px; box-shadow: 0 10px 28px rgba(0,0,0,0.25); display: flex; flex-direction: column; }
@@ -136,7 +139,7 @@
       <button class="btn-red" onclick="deleteCurrentTemplate()">삭제</button>
     </div>
     <div class="tpl-desc">
-      • <b>칸 설정</b>에서 항목을 숨기거나 켤 수 있고, <b>크기 설정</b>에서 공사명·일자·측점번호·관종 등 각 칸의 <b>높이와 글자 크기</b>를 따로 늘릴 수 있습니다.
+      • <b>칸 설정</b>에서 항목을 숨기거나 켤 수 있고, <b>크기 설정</b>에서 공사명·일자·측점번호·관종·관경 등 각 칸의 <b>높이와 글자 크기</b>를 따로 늘릴 수 있습니다.
     </div>
   </div>
 
@@ -230,6 +233,17 @@
       <label>심도</label>
       <input type="text" id="f9" value="" placeholder="예: 측설 또는 수치">
       <button class="btn-clear" title="심도 지우기" onclick="clearInputField('f9')">×</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>
+      <span>👁️ 실시간 보드판 미리보기</span>
+      <button class="btn-soft-blue btn-xs" onclick="openSizeModal()">항목별 크기</button>
+    </h3>
+    <div class="canvas-wrap" id="inputPreviewWrap">
+      <canvas id="inputPreviewCanvas"></canvas>
+      <div class="hint">입력·수정·삭제 즉시 반영됩니다. 몸통 끌기 = 이동, 오른쪽 아래 파란 점 끌기 = 크기 조절</div>
     </div>
   </div>
 
@@ -351,6 +365,13 @@
         <label>관경</label>
         <input type="text" id="e-f7" data-sync="f7">
       </div>
+    </div>
+    <div class="inline-resize-bar" id="ewrap-f7-size">
+      <span class="ir-lbl">관경 크기</span>
+      <input type="range" id="editDiaFontScale" min="60" max="180" step="5" value="100" oninput="onEditDiaSizeInput(this.value)">
+      <span class="val-badge" id="editDiaFontBadge">100%</span>
+      <button class="btn-sub btn-xs" onclick="onEditDiaSizeInput(75)">작게</button>
+      <button class="btn-sub btn-xs" onclick="onEditDiaSizeInput(100)">기본</button>
     </div>
     <div class="grid-2col">
       <div class="mini-field" id="ewrap-f8">
@@ -544,16 +565,41 @@ let currentPos = 'TL';
 let boardBox = { x: 0, y: 0, w: 0, h: 0 };
 let handleBox = { x: 0, y: 0, r: 0 };
 let relPos = { x: 0.025, y: 0.025 };
-let dragMode = null; // 'move' | 'resize' | null
+let dragMode = null;
 let dragOffset = { x: 0, y: 0 };
 let fieldHistory = { f1: [], f2: [], f3: [], f4: [], f6: [], f7: [] };
 let editingHistIndex = null;
 
+const inputPreviewCanvasEl = document.getElementById('inputPreviewCanvas');
 const shootCanvasEl = document.getElementById('shootCanvas');
 const editCanvasEl = document.getElementById('editCanvas');
 
 function getActiveCanvas() {
-  return document.getElementById('tab-3').classList.contains('active') ? editCanvasEl : shootCanvasEl;
+  if (document.getElementById('tab-1').classList.contains('active')) return inputPreviewCanvasEl;
+  if (document.getElementById('tab-3').classList.contains('active')) return editCanvasEl;
+  return shootCanvasEl;
+}
+
+function syncEditDiaControls() {
+  const pct = Math.round((fontScales.f7 || 1) * 100);
+  const slider = document.getElementById('editDiaFontScale');
+  const badge = document.getElementById('editDiaFontBadge');
+  if (slider) slider.value = String(pct);
+  if (badge) badge.textContent = `${pct}%`;
+}
+
+function onEditDiaSizeInput(val) {
+  const clamped = Math.min(Math.max(parseInt(val, 10) || 100, 60), 180);
+  fontScales.f7 = clamped / 100;
+  if (clamped < 100) {
+    rowScales.f7 = Math.max(0.75, Number((clamped / 100).toFixed(2)));
+  } else if (clamped > 100) {
+    rowScales.f7 = Math.max(rowScales.f7 || 1, Number((clamped / 100).toFixed(2)));
+  } else {
+    rowScales.f7 = DEFAULT_ROW_SCALES.f7;
+  }
+  syncEditDiaControls();
+  saveAndDraw();
 }
 
 function getWrapId(fieldId, isEdit = false) {
@@ -569,6 +615,8 @@ function applyVisibleFieldsUI() {
     if (mainWrap) mainWrap.style.display = show ? 'flex' : 'none';
     if (editWrap) editWrap.style.display = show ? 'flex' : 'none';
   });
+  const diaSizeBar = document.getElementById('ewrap-f7-size');
+  if (diaSizeBar) diaSizeBar.style.display = visibleFields.f7 ? 'flex' : 'none';
 }
 
 function openColumnModal() {
@@ -628,6 +676,7 @@ function openSizeModal() {
     resetOne.onclick = () => {
       rowScales[fid] = DEFAULT_ROW_SCALES[fid];
       fontScales[fid] = DEFAULT_FONT_SCALES[fid];
+      syncEditDiaControls();
       saveAndDraw();
       openSizeModal();
     };
@@ -671,6 +720,7 @@ function openSizeModal() {
     fInput.oninput = () => {
       fontScales[fid] = parseInt(fInput.value, 10) / 100;
       fBadge.textContent = `${fInput.value}%`;
+      if (fid === 'f7') syncEditDiaControls();
       saveAndDraw();
     };
     fRow.append(fLbl, fInput, fBadge);
@@ -689,6 +739,7 @@ function closeSizeModal() {
 function resetAllFieldSizes() {
   rowScales = { ...DEFAULT_ROW_SCALES };
   fontScales = { ...DEFAULT_FONT_SCALES };
+  syncEditDiaControls();
   saveAndDraw();
   openSizeModal();
 }
@@ -843,6 +894,7 @@ function initTemplates(savedTemplates, savedActiveId, savedVisibleFields, savedR
   fontScales = { ...DEFAULT_FONT_SCALES, ...(active && active.fontScales ? active.fontScales : {}), ...(savedFontScales || {}) };
   renderTemplateSelect();
   applyVisibleFieldsUI();
+  syncEditDiaControls();
 }
 
 function renderTemplateSelect() {
@@ -878,6 +930,7 @@ function loadSelectedTemplate(tplId) {
   rowScales = { ...DEFAULT_ROW_SCALES, ...(tpl.rowScales || {}) };
   fontScales = { ...DEFAULT_FONT_SCALES, ...(tpl.fontScales || {}) };
   applyVisibleFieldsUI();
+  syncEditDiaControls();
   renderTemplateSelect();
 
   if (tpl.fields) {
@@ -974,8 +1027,9 @@ function switchTab(num) {
     renderTemplateSelect();
     applyVisibleFieldsUI();
     syncEditInputsFromMain();
+    syncEditDiaControls();
   }
-  if (num === 2 || num === 3) draw();
+  draw();
   if (num === 4) renderRecentPhotos();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -1151,6 +1205,7 @@ async function restorePhotoRecord(id) {
   if (rec.rowScales) rowScales = { ...DEFAULT_ROW_SCALES, ...rec.rowScales };
   if (rec.fontScales) fontScales = { ...DEFAULT_FONT_SCALES, ...rec.fontScales };
   applyVisibleFieldsUI();
+  syncEditDiaControls();
   renderTemplateSelect();
   ALL_FIELDS.forEach(fid => { if (rec.fields && rec.fields[fid] !== undefined) document.getElementById(fid).value = rec.fields[fid]; });
   syncEditInputsFromMain();
@@ -1366,7 +1421,7 @@ function getCanvasCoords(canvas, cx, cy) {
   return { x: (cx - rect.left) * (canvas.width / rect.width), y: (cy - rect.top) * (canvas.height / rect.height) };
 }
 
-[shootCanvasEl, editCanvasEl].forEach(c => {
+[inputPreviewCanvasEl, shootCanvasEl, editCanvasEl].forEach(c => {
   c.addEventListener('pointerdown', (e) => {
     const pt = getCanvasCoords(c, e.clientX, e.clientY);
     const hitR = Math.max(handleBox.r * 1.8, 24);
@@ -1473,21 +1528,28 @@ async function saveToGallery() {
   }, 'image/jpeg', 0.92);
 }
 
-function drawOnCanvas(canvasEl) {
+function drawOnCanvas(canvasEl, isInputPreview = false) {
   const ctx = canvasEl.getContext('2d');
-  const w = loadedImg ? loadedImg.width : 800;
-  const h = loadedImg ? loadedImg.height : 600;
+  const useImg = !isInputPreview && loadedImg;
+  const w = useImg ? loadedImg.width : 800;
+  const h = useImg ? loadedImg.height : (isInputPreview ? 460 : 600);
   canvasEl.width = w; canvasEl.height = h;
 
-  if (loadedImg) ctx.drawImage(loadedImg, 0, 0, w, h);
-  else {
-    ctx.fillStyle = '#e5e5ea'; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#8e8e93'; ctx.font = 'bold 24px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('사진을 찍거나 불러오면 여기에 합성됩니다', w / 2, h / 2); ctx.textAlign = 'left';
+  if (useImg) {
+    ctx.drawImage(loadedImg, 0, 0, w, h);
+  } else {
+    ctx.fillStyle = isInputPreview ? '#f1f5f9' : '#e5e5ea';
+    ctx.fillRect(0, 0, w, h);
+    if (!isInputPreview) {
+      ctx.fillStyle = '#8e8e93'; ctx.font = 'bold 24px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('사진을 찍거나 불러오면 여기에 합성됩니다', w / 2, h / 2); ctx.textAlign = 'left';
+    }
   }
 
   const scaleRatio = parseInt(document.getElementById('boardScale').value, 10) / 100;
-  const bw = loadedImg ? Math.round(w * scaleRatio) : Math.round(760 * (scaleRatio / 0.44) * 0.5);
+  const bw = useImg
+    ? Math.round(w * scaleRatio)
+    : (isInputPreview ? Math.round(620 * (scaleRatio / 0.44)) : Math.round(760 * (scaleRatio / 0.44) * 0.5));
   const baseRowH = Math.round(bw * 0.095);
   const baseFontSize = Math.round(baseRowH * 0.52);
   const lineW = Math.max(2, Math.round(bw * 0.004));
@@ -1588,9 +1650,16 @@ function drawOnCanvas(canvasEl) {
   }
 
   const totalH = rowsToRender.reduce((acc, r) => acc + r.height, 0);
-  const bx = Math.min(Math.max(0, Math.round(w * relPos.x)), Math.max(0, w - bw));
-  const by = Math.min(Math.max(0, Math.round(h * relPos.y)), Math.max(0, h - totalH));
-  boardBox = { x: bx, y: by, w: bw, h: totalH };
+  const bx = isInputPreview
+    ? Math.max(12, Math.round((w - bw) / 2))
+    : Math.min(Math.max(0, Math.round(w * relPos.x)), Math.max(0, w - bw));
+  const by = isInputPreview
+    ? Math.max(12, Math.round((h - totalH) / 2))
+    : Math.min(Math.max(0, Math.round(h * relPos.y)), Math.max(0, h - totalH));
+
+  if (!isInputPreview) {
+    boardBox = { x: bx, y: by, w: bw, h: totalH };
+  }
 
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(bx, by, bw, totalH);
@@ -1666,25 +1735,28 @@ function drawOnCanvas(canvasEl) {
     curTop += rh;
   });
 
-  const hr = Math.max(9, Math.round(bw * 0.024));
-  const hx = bx + bw;
-  const hy = by + totalH;
-  handleBox = { x: hx, y: hy, r: hr };
+  if (!isInputPreview) {
+    const hr = Math.max(9, Math.round(bw * 0.024));
+    const hx = bx + bw;
+    const hy = by + totalH;
+    handleBox = { x: hx, y: hy, r: hr };
 
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(hx, hy, hr, 0, Math.PI * 2);
-  ctx.fillStyle = '#007aff';
-  ctx.fill();
-  ctx.lineWidth = Math.max(2, Math.round(hr * 0.25));
-  ctx.strokeStyle = '#ffffff';
-  ctx.stroke();
-  ctx.restore();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+    ctx.fillStyle = '#007aff';
+    ctx.fill();
+    ctx.lineWidth = Math.max(2, Math.round(hr * 0.25));
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.restore();
+  }
 }
 
 function draw() {
-  drawOnCanvas(shootCanvasEl);
-  drawOnCanvas(editCanvasEl);
+  drawOnCanvas(inputPreviewCanvasEl, true);
+  drawOnCanvas(shootCanvasEl, false);
+  drawOnCanvas(editCanvasEl, false);
 }
 
 function forceReload() {
