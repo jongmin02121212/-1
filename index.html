@@ -72,14 +72,14 @@
   .canvas-wrap { text-align: center; }
   canvas { max-width: 100%; border: 1px solid #ddd; border-radius: 8px; touch-action: none; }
   .hint { font-size: 12px; color: #666; text-align: center; margin-top: 8px; line-height: 1.4; }
-  .val-badge { width: 40px; text-align: right; font-size: 13px; font-weight: bold; color: #007aff; }
+  .val-badge { width: 42px; text-align: right; font-size: 12.5px; font-weight: bold; color: #007aff; flex-shrink: 0; }
   .grid-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 9px; }
   .grid-2col .mini-field { display: flex; flex-direction: column; gap: 4px; }
   .grid-2col label { font-size: 12px; font-weight: bold; color: #333; }
 
   .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 50; align-items: center; justify-content: center; padding: 14px; }
   .modal-backdrop.open { display: flex; }
-  .modal-card { width: 100%; max-width: 420px; max-height: 82vh; background: #fff; border-radius: 14px; padding: 14px; box-shadow: 0 10px 28px rgba(0,0,0,0.25); display: flex; flex-direction: column; }
+  .modal-card { width: 100%; max-width: 440px; max-height: 85vh; background: #fff; border-radius: 14px; padding: 14px; box-shadow: 0 10px 28px rgba(0,0,0,0.25); display: flex; flex-direction: column; }
   .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
   .modal-head h4 { margin: 0; font-size: 15px; }
   .hist-manage-list { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin: 10px 0; max-height: 44vh; }
@@ -89,6 +89,13 @@
   .col-toggle-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 12px; }
   .col-toggle-item { display: flex; align-items: center; gap: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 9px 10px; font-size: 13px; font-weight: bold; cursor: pointer; }
   .col-toggle-item input { width: 17px; height: 17px; accent-color: #007aff; cursor: pointer; }
+
+  .size-manage-list { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 10px 0 12px; max-height: 55vh; }
+  .size-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 10px; }
+  .size-item-title { font-size: 13px; font-weight: bold; color: #1c1c1e; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .size-slider-row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .size-slider-row:last-child { margin-bottom: 0; }
+  .size-slider-row span.sub-lbl { width: 52px; font-size: 11.5px; color: #475569; font-weight: 600; flex-shrink: 0; }
 </style>
 </head>
 <body>
@@ -120,6 +127,7 @@
     <div class="row">
       <select id="templateSelect" onchange="loadSelectedTemplate(this.value)"></select>
       <button class="btn-soft-blue" onclick="openColumnModal()">칸 설정</button>
+      <button class="btn-soft-blue" onclick="openSizeModal()">크기 설정</button>
     </div>
     <div class="tpl-btns">
       <button class="btn-green" onclick="saveAsNewTemplate()">새 서식 저장</button>
@@ -128,7 +136,7 @@
       <button class="btn-red" onclick="deleteCurrentTemplate()">삭제</button>
     </div>
     <div class="tpl-desc">
-      • <b>칸 설정</b>에서 공사명·공사구간·관경·심도 등 불필요한 서식 칸을 끄거나 켤 수 있고, <b>새 서식 저장</b>·<b>덮어쓰기</b>로 서식별 칸 구성을 저장할 수 있습니다.
+      • <b>칸 설정</b>에서 항목을 숨기거나 켤 수 있고, <b>크기 설정</b>에서 공사명·일자·측점번호·관종 등 각 칸의 <b>높이와 글자 크기</b>를 따로 늘릴 수 있습니다.
     </div>
   </div>
 
@@ -240,6 +248,7 @@
     </div>
     <div class="canvas-wrap" id="shootCanvasWrap">
       <canvas id="shootCanvas"></canvas>
+      <div class="hint">보드판 몸통을 끌면 이동, 오른쪽 아래 파란 점을 끌면 크기가 조절됩니다.</div>
       <button class="btn-save" id="saveBtnShoot" style="display:none;" onclick="saveToGallery()">💾 갤러리(사진 앱)에 저장</button>
       <button class="btn-sub" id="goEditBtn" style="display:none; width:100%; margin-top:8px; padding:11px;" onclick="switchTab(3)">✏️ 글자·위치·크기 바로 수정 (3번 탭)</button>
       <div class="hint" id="saveHintShoot" style="display:none;">
@@ -261,7 +270,7 @@
       <button class="btn-blue" onclick="loadSelectedTemplate(document.getElementById('editTemplateSelect').value)">불러오기</button>
     </div>
     <div class="tpl-desc">
-      • 저장된 서식을 불러오면 서식 구조(표시 칸 포함)와 항목 값이 현재 수정 중인 보드판에 바로 반영됩니다.
+      • 저장된 서식을 불러오면 서식 구조(표시 칸·항목별 크기 포함)와 값이 현재 수정 중인 보드판에 바로 반영됩니다.
     </div>
   </div>
 
@@ -272,12 +281,15 @@
     </h3>
     <div class="canvas-wrap" id="editCanvasWrap">
       <canvas id="editCanvas"></canvas>
-      <div class="hint">보드판을 손가락으로 끌어 원하는 위치로 이동할 수 있습니다.</div>
+      <div class="hint">보드판을 끌면 이동, 오른쪽 아래 파란 점을 끌면 크기가 조절됩니다.</div>
     </div>
   </div>
 
   <div class="card">
-    <h3>📐 보드판 위치 및 크기</h3>
+    <h3>
+      <span>📐 보드판 위치 및 크기</span>
+      <button class="btn-soft-blue btn-xs" onclick="openSizeModal()">항목별 크기</button>
+    </h3>
     <div class="row">
       <label>빠른 위치</label>
       <button class="btn-pos active" data-pos="TL" onclick="setPos('TL')">좌상단</button>
@@ -392,6 +404,24 @@
   </div>
 </div>
 
+<!-- ================= 항목별 크기 설정 모달 ================= -->
+<div class="modal-backdrop" id="sizeModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h4>📏 항목별 칸 높이 · 글자 크기</h4>
+      <button class="btn-sub btn-xs" onclick="closeSizeModal()">닫기</button>
+    </div>
+    <div class="tpl-desc" style="margin-top:0;">
+      슬라이더를 움직여 각 항목의 칸 높이와 글자 크기를 따로 조절하세요.
+    </div>
+    <div class="size-manage-list" id="sizeManageList"></div>
+    <div class="row">
+      <button class="btn-sub" style="flex:1;" onclick="resetAllFieldSizes()">기본 크기</button>
+      <button class="btn-blue" style="flex:1.4;" onclick="closeSizeModal()">적용 완료</button>
+    </div>
+  </div>
+</div>
+
 <!-- ================= 기록 관리 모달 ================= -->
 <div class="modal-backdrop" id="historyModal">
   <div class="modal-card">
@@ -433,6 +463,9 @@ const FIELD_LABELS = {
   f8: '이격거리',
   f9: '심도'
 };
+const DEFAULT_ROW_SCALES = { f1: 1.65, f2: 1.0, f3: 1.0, f4: 1.0, fManhole: 1.0, f5: 1.0, f6: 1.0, f7: 1.0, f8: 1.0, f9: 1.0 };
+const DEFAULT_FONT_SCALES = { f1: 1.0, f2: 1.0, f3: 1.0, f4: 1.0, fManhole: 1.0, f5: 1.0, f6: 1.0, f7: 1.0, f8: 1.0, f9: 1.0 };
+
 const HISTORY_FIELDS = ['f1', 'f2', 'f3', 'f4', 'f6', 'f7'];
 const MAX_HISTORY = 30;
 const MAX_RECENT_PHOTOS = 50;
@@ -448,6 +481,8 @@ const BUILTIN_TEMPLATES = [
     id: 'tpl_default_pipe',
     name: '기본 관로 서식 (7행)',
     visibleFields: { f1: true, f2: true, f3: true, f4: true, fManhole: false, f5: true, f6: true, f7: true, f8: true, f9: true },
+    rowScales: { ...DEFAULT_ROW_SCALES },
+    fontScales: { ...DEFAULT_FONT_SCALES },
     fields: {
       f1: '동막-옥정간 도로확포장공사 GIS DB 구축용역',
       f2: '안성시 사흥리 일원',
@@ -464,6 +499,8 @@ const BUILTIN_TEMPLATES = [
     id: 'tpl_power_survey',
     name: '배전탐사 서식 (5행)',
     visibleFields: { f1: true, f2: false, f3: true, f4: false, fManhole: false, f5: true, f6: true, f7: true, f8: false, f9: true },
+    rowScales: { ...DEFAULT_ROW_SCALES, f7: 1.5, f9: 1.5 },
+    fontScales: { ...DEFAULT_FONT_SCALES },
     fields: {
       f1: '안성테크노벨리 일반산단 배전간선\n설치공사 위치탐사 용역',
       f2: '',
@@ -480,6 +517,8 @@ const BUILTIN_TEMPLATES = [
     id: 'tpl_manhole',
     name: '맨홀 서식 (맨홀번호 포함)',
     visibleFields: { f1: true, f2: true, f3: true, f4: true, fManhole: true, f5: true, f6: true, f7: true, f8: true, f9: true },
+    rowScales: { ...DEFAULT_ROW_SCALES },
+    fontScales: { ...DEFAULT_FONT_SCALES },
     fields: {
       f1: '동막-옥정간 도로확포장공사 GIS DB 구축용역',
       f2: '안성시 사흥리 일원',
@@ -497,12 +536,15 @@ const BUILTIN_TEMPLATES = [
 let templates = [];
 let currentTemplateId = 'tpl_default_pipe';
 let visibleFields = { f1: true, f2: true, f3: true, f4: true, fManhole: false, f5: true, f6: true, f7: true, f8: true, f9: true };
+let rowScales = { ...DEFAULT_ROW_SCALES };
+let fontScales = { ...DEFAULT_FONT_SCALES };
 let loadedImg = null;
 let currentPhotoId = null;
 let currentPos = 'TL';
 let boardBox = { x: 0, y: 0, w: 0, h: 0 };
+let handleBox = { x: 0, y: 0, r: 0 };
 let relPos = { x: 0.025, y: 0.025 };
-let isDragging = false;
+let dragMode = null; // 'move' | 'resize' | null
 let dragOffset = { x: 0, y: 0 };
 let fieldHistory = { f1: [], f2: [], f3: [], f4: [], f6: [], f7: [] };
 let editingHistIndex = null;
@@ -525,9 +567,7 @@ function applyVisibleFieldsUI() {
     const mainWrap = document.getElementById(getWrapId(fid, false));
     const editWrap = document.getElementById(getWrapId(fid, true));
     if (mainWrap) mainWrap.style.display = show ? 'flex' : 'none';
-    if (editWrap) editWrap.style.display = (fid === 'f3' || fid === 'f4' || fid === 'f6' || fid === 'f7' || fid === 'f8' || fid === 'f9')
-      ? (show ? 'flex' : 'none')
-      : (show ? 'flex' : 'none');
+    if (editWrap) editWrap.style.display = show ? 'flex' : 'none';
   });
 }
 
@@ -566,6 +606,91 @@ function setAllColumnsVisible(flag) {
   applyVisibleFieldsUI();
   openColumnModal();
   saveAndDraw();
+}
+
+function openSizeModal() {
+  const listEl = document.getElementById('sizeManageList');
+  listEl.innerHTML = '';
+
+  ALL_FIELDS.forEach(fid => {
+    if (!visibleFields[fid]) return;
+
+    const item = document.createElement('div');
+    item.className = 'size-item';
+
+    const title = document.createElement('div');
+    title.className = 'size-item-title';
+    title.textContent = FIELD_LABELS[fid];
+
+    const resetOne = document.createElement('button');
+    resetOne.className = 'btn-sub btn-xs';
+    resetOne.textContent = '초기화';
+    resetOne.onclick = () => {
+      rowScales[fid] = DEFAULT_ROW_SCALES[fid];
+      fontScales[fid] = DEFAULT_FONT_SCALES[fid];
+      saveAndDraw();
+      openSizeModal();
+    };
+    title.appendChild(resetOne);
+
+    const hRow = document.createElement('div');
+    hRow.className = 'size-slider-row';
+    const hLbl = document.createElement('span');
+    hLbl.className = 'sub-lbl';
+    hLbl.textContent = '칸 높이';
+    const hInput = document.createElement('input');
+    hInput.type = 'range';
+    hInput.min = '60';
+    hInput.max = '250';
+    hInput.step = '5';
+    hInput.value = String(Math.round((rowScales[fid] || 1) * 100));
+    const hBadge = document.createElement('span');
+    hBadge.className = 'val-badge';
+    hBadge.textContent = `${hInput.value}%`;
+    hInput.oninput = () => {
+      rowScales[fid] = parseInt(hInput.value, 10) / 100;
+      hBadge.textContent = `${hInput.value}%`;
+      saveAndDraw();
+    };
+    hRow.append(hLbl, hInput, hBadge);
+
+    const fRow = document.createElement('div');
+    fRow.className = 'size-slider-row';
+    const fLbl = document.createElement('span');
+    fLbl.className = 'sub-lbl';
+    fLbl.textContent = '글자 크기';
+    const fInput = document.createElement('input');
+    fInput.type = 'range';
+    fInput.min = '60';
+    fInput.max = '180';
+    fInput.step = '5';
+    fInput.value = String(Math.round((fontScales[fid] || 1) * 100));
+    const fBadge = document.createElement('span');
+    fBadge.className = 'val-badge';
+    fBadge.textContent = `${fInput.value}%`;
+    fInput.oninput = () => {
+      fontScales[fid] = parseInt(fInput.value, 10) / 100;
+      fBadge.textContent = `${fInput.value}%`;
+      saveAndDraw();
+    };
+    fRow.append(fLbl, fInput, fBadge);
+
+    item.append(title, hRow, fRow);
+    listEl.appendChild(item);
+  });
+
+  document.getElementById('sizeModal').classList.add('open');
+}
+
+function closeSizeModal() {
+  document.getElementById('sizeModal').classList.remove('open');
+}
+
+function resetAllFieldSizes() {
+  rowScales = { ...DEFAULT_ROW_SCALES };
+  fontScales = { ...DEFAULT_FONT_SCALES };
+  saveAndDraw();
+  openSizeModal();
 }
 
 function syncEditInputsFromMain() {
@@ -697,7 +822,7 @@ function saveHistoryItem() {
   renderHistoryManageList();
 }
 
-function initTemplates(savedTemplates, savedActiveId, savedVisibleFields) {
+function initTemplates(savedTemplates, savedActiveId, savedVisibleFields, savedRowScales, savedFontScales) {
   const customOnly = Array.isArray(savedTemplates)
     ? savedTemplates.filter(t => !BUILTIN_TEMPLATES.some(b => b.id === t.id))
     : [];
@@ -714,6 +839,8 @@ function initTemplates(savedTemplates, savedActiveId, savedVisibleFields) {
     ...(active && active.visibleFields ? active.visibleFields : {}),
     ...(savedVisibleFields || {})
   };
+  rowScales = { ...DEFAULT_ROW_SCALES, ...(active && active.rowScales ? active.rowScales : {}), ...(savedRowScales || {}) };
+  fontScales = { ...DEFAULT_FONT_SCALES, ...(active && active.fontScales ? active.fontScales : {}), ...(savedFontScales || {}) };
   renderTemplateSelect();
   applyVisibleFieldsUI();
 }
@@ -748,6 +875,8 @@ function loadSelectedTemplate(tplId) {
       ...tpl.visibleFields
     };
   }
+  rowScales = { ...DEFAULT_ROW_SCALES, ...(tpl.rowScales || {}) };
+  fontScales = { ...DEFAULT_FONT_SCALES, ...(tpl.fontScales || {}) };
   applyVisibleFieldsUI();
   renderTemplateSelect();
 
@@ -772,6 +901,8 @@ function saveAsNewTemplate() {
     id: 'tpl_custom_' + Date.now(),
     name: name.trim(),
     visibleFields: { ...visibleFields },
+    rowScales: { ...rowScales },
+    fontScales: { ...fontScales },
     fields: fieldsObj
   };
   templates.push(newTpl);
@@ -803,9 +934,15 @@ function overwriteCurrentTemplate() {
   ALL_FIELDS.forEach(id => {
     if (id !== 'f3') fieldsObj[id] = document.getElementById(id).value;
   });
-  templates[idx] = { ...templates[idx], visibleFields: { ...visibleFields }, fields: fieldsObj };
+  templates[idx] = {
+    ...templates[idx],
+    visibleFields: { ...visibleFields },
+    rowScales: { ...rowScales },
+    fontScales: { ...fontScales },
+    fields: fieldsObj
+  };
   persistTemplates();
-  alert(`'${templates[idx].name}' 서식에 현재 입력값과 칸 구성이 저장되었습니다.`);
+  alert(`'${templates[idx].name}' 서식에 현재 입력값·칸 구성·항목별 크기가 저장되었습니다.`);
 }
 
 function deleteCurrentTemplate() {
@@ -969,6 +1106,8 @@ function getCurrentFormState() {
     fields,
     templateId: currentTemplateId,
     visibleFields: { ...visibleFields },
+    rowScales: { ...rowScales },
+    fontScales: { ...fontScales },
     pos: currentPos,
     relPos: { ...relPos },
     scale: document.getElementById('boardScale').value
@@ -1008,9 +1147,9 @@ async function restorePhotoRecord(id) {
   if (rec.templateId && templates.some(t => t.id === rec.templateId)) {
     currentTemplateId = rec.templateId;
   }
-  if (rec.visibleFields) {
-    visibleFields = { ...visibleFields, ...rec.visibleFields };
-  }
+  if (rec.visibleFields) visibleFields = { ...visibleFields, ...rec.visibleFields };
+  if (rec.rowScales) rowScales = { ...DEFAULT_ROW_SCALES, ...rec.rowScales };
+  if (rec.fontScales) fontScales = { ...DEFAULT_FONT_SCALES, ...rec.fontScales };
   applyVisibleFieldsUI();
   renderTemplateSelect();
   ALL_FIELDS.forEach(fid => { if (rec.fields && rec.fields[fid] !== undefined) document.getElementById(fid).value = rec.fields[fid]; });
@@ -1103,7 +1242,7 @@ window.onload = function() {
 
   const savedTemplates = JSON.parse(localStorage.getItem('boardCustomTemplates') || '[]');
   const savedActiveTpl = localStorage.getItem('boardActiveTemplateId') || saved.templateId;
-  initTemplates(savedTemplates, savedActiveTpl, saved.visibleFields);
+  initTemplates(savedTemplates, savedActiveTpl, saved.visibleFields, saved.rowScales, saved.fontScales);
 
   const savedHist = JSON.parse(localStorage.getItem('boardFieldHistory') || '{}');
   HISTORY_FIELDS.forEach(id => {
@@ -1180,7 +1319,9 @@ function saveAndDraw() {
     scale: document.getElementById('boardScale').value,
     roomCode: document.getElementById('roomCode').value,
     templateId: currentTemplateId,
-    visibleFields: { ...visibleFields }
+    visibleFields: { ...visibleFields },
+    rowScales: { ...rowScales },
+    fontScales: { ...fontScales }
   };
   ALL_FIELDS.forEach(id => { config[id] = document.getElementById(id).value; });
   localStorage.setItem('boardConfig', JSON.stringify(config));
@@ -1228,22 +1369,52 @@ function getCanvasCoords(canvas, cx, cy) {
 [shootCanvasEl, editCanvasEl].forEach(c => {
   c.addEventListener('pointerdown', (e) => {
     const pt = getCanvasCoords(c, e.clientX, e.clientY);
+    const hitR = Math.max(handleBox.r * 1.8, 24);
+    const distHandle = Math.hypot(pt.x - handleBox.x, pt.y - handleBox.y);
+    if (handleBox.r > 0 && distHandle <= hitR) {
+      dragMode = 'resize';
+      e.preventDefault();
+      return;
+    }
     if (pt.x >= boardBox.x && pt.x <= boardBox.x + boardBox.w && pt.y >= boardBox.y && pt.y <= boardBox.y + boardBox.h) {
-      isDragging = true; dragOffset = { x: pt.x - boardBox.x, y: pt.y - boardBox.y };
+      dragMode = 'move';
+      dragOffset = { x: pt.x - boardBox.x, y: pt.y - boardBox.y };
+      e.preventDefault();
     }
   });
 });
 
 window.addEventListener('pointermove', (e) => {
-  if (!isDragging) return;
+  if (!dragMode) return;
   const c = getActiveCanvas();
   const pt = getCanvasCoords(c, e.clientX, e.clientY);
-  const nx = Math.min(Math.max(0, pt.x - dragOffset.x), Math.max(0, c.width - boardBox.w));
-  const ny = Math.min(Math.max(0, pt.y - dragOffset.y), Math.max(0, c.height - boardBox.h));
-  relPos = { x: c.width ? nx / c.width : 0.025, y: c.height ? ny / c.height : 0.025 };
-  draw();
+
+  if (dragMode === 'resize') {
+    const baseW = loadedImg ? c.width : 800;
+    const minW = baseW * 0.25;
+    const maxW = baseW * 0.75;
+    const newW = Math.min(Math.max(pt.x - boardBox.x, minW), maxW);
+    const nextScale = Math.round((newW / baseW) * 100);
+    document.getElementById('boardScale').value = String(Math.min(Math.max(nextScale, 25), 75));
+    updateScaleLabel();
+    draw();
+    return;
+  }
+
+  if (dragMode === 'move') {
+    const nx = Math.min(Math.max(0, pt.x - dragOffset.x), Math.max(0, c.width - boardBox.w));
+    const ny = Math.min(Math.max(0, pt.y - dragOffset.y), Math.max(0, c.height - boardBox.h));
+    relPos = { x: c.width ? nx / c.width : 0.025, y: c.height ? ny / c.height : 0.025 };
+    draw();
+  }
 });
-window.addEventListener('pointerup', () => { if (isDragging) { isDragging = false; saveAndDraw(); } });
+
+window.addEventListener('pointerup', () => {
+  if (dragMode) {
+    dragMode = null;
+    saveAndDraw();
+  }
+});
 
 function compressOriginal(img) {
   const maxDim = 2048;
@@ -1317,18 +1488,24 @@ function drawOnCanvas(canvasEl) {
 
   const scaleRatio = parseInt(document.getElementById('boardScale').value, 10) / 100;
   const bw = loadedImg ? Math.round(w * scaleRatio) : Math.round(760 * (scaleRatio / 0.44) * 0.5);
-  const rowH = Math.round(bw * 0.095);
-  const fontSize = Math.round(rowH * 0.52);
+  const baseRowH = Math.round(bw * 0.095);
+  const baseFontSize = Math.round(baseRowH * 0.52);
   const lineW = Math.max(2, Math.round(bw * 0.004));
   const pad = Math.round(bw * 0.025);
   const col1 = Math.round(bw * 0.25);
   const col3 = Math.round(bw * 0.62);
   const col4 = Math.round(bw * 0.78);
 
-  ctx.font = `bold ${fontSize}px "Malgun Gothic", sans-serif`;
   ctx.textBaseline = 'middle';
 
-  const drawText = (txt, x, y, maxW) => ctx.fillText(txt || '', x + pad, y, maxW - pad * 2);
+  const setFontScale = (fid) => {
+    const fs = Math.max(9, Math.round(baseFontSize * (fontScales[fid] || 1)));
+    ctx.font = `bold ${fs}px "Malgun Gothic", sans-serif`;
+  };
+  const drawText = (txt, x, y, maxW, fid) => {
+    setFontScale(fid);
+    ctx.fillText(txt || '', x + pad, y, Math.max(10, maxW - pad * 2));
+  };
 
   function splitTwoLines(rawText, maxCharsPerLine) {
     const lines = (rawText || '').split('\n').map(s => s.trim()).filter(Boolean);
@@ -1344,47 +1521,73 @@ function drawOnCanvas(canvasEl) {
   const rowsToRender = [];
 
   if (visibleFields.f1) {
-    rowsToRender.push({ type: 'project', label: '공사명', value: document.getElementById('f1').value });
+    rowsToRender.push({
+      type: 'project',
+      fid: 'f1',
+      label: '공사명',
+      value: document.getElementById('f1').value,
+      height: Math.round(baseRowH * (rowScales.f1 || 1.65))
+    });
   }
   ['f2', 'f3', 'f4', 'fManhole', 'f5'].forEach(fid => {
     if (visibleFields[fid]) {
       const dispLabel = fid === 'f3' ? '일 자' : FIELD_LABELS[fid];
-      rowsToRender.push({ type: 'full', label: dispLabel, value: document.getElementById(fid).value });
+      rowsToRender.push({
+        type: 'full',
+        fid,
+        label: dispLabel,
+        value: document.getElementById(fid).value,
+        height: Math.round(baseRowH * (rowScales[fid] || 1))
+      });
     }
   });
 
   const hasPair1 = visibleFields.f6 || visibleFields.f7;
   const hasPair2 = visibleFields.f8 || visibleFields.f9;
   if (hasPair1) {
+    const hScale = Math.max(
+      visibleFields.f6 ? (rowScales.f6 || 1) : 0,
+      visibleFields.f7 ? (rowScales.f7 || 1) : 0
+    );
     rowsToRender.push({
       type: 'pair',
       leftShow: !!visibleFields.f6,
+      leftFid: 'f6',
       leftLabel: '관종',
       leftVal: document.getElementById('f6').value,
       rightShow: !!visibleFields.f7,
+      rightFid: 'f7',
       rightLabel: '관경',
-      rightVal: document.getElementById('f7').value.replace(/\n+/g, ' / ')
+      rightVal: document.getElementById('f7').value.replace(/\n+/g, ' / '),
+      height: Math.round(baseRowH * hScale)
     });
   }
   if (hasPair2) {
+    const hScale = Math.max(
+      visibleFields.f8 ? (rowScales.f8 || 1) : 0,
+      visibleFields.f9 ? (rowScales.f9 || 1) : 0
+    );
     rowsToRender.push({
       type: 'pair',
       leftShow: !!visibleFields.f8,
+      leftFid: 'f8',
       leftLabel: '이격거리',
       leftVal: document.getElementById('f8').value,
       rightShow: !!visibleFields.f9,
+      rightFid: 'f9',
       rightLabel: '심도',
-      rightVal: document.getElementById('f9').value
+      rightVal: document.getElementById('f9').value,
+      height: Math.round(baseRowH * hScale)
     });
   }
 
   if (!rowsToRender.length) {
     boardBox = { x: 0, y: 0, w: 0, h: 0 };
+    handleBox = { x: 0, y: 0, r: 0 };
     return;
   }
 
-  const rowHeights = rowsToRender.map(r => (r.type === 'project' ? Math.round(rowH * 1.65) : rowH));
-  const totalH = rowHeights.reduce((acc, v) => acc + v, 0);
+  const totalH = rowsToRender.reduce((acc, r) => acc + r.height, 0);
   const bx = Math.min(Math.max(0, Math.round(w * relPos.x)), Math.max(0, w - bw));
   const by = Math.min(Math.max(0, Math.round(h * relPos.y)), Math.max(0, h - totalH));
   boardBox = { x: bx, y: by, w: bw, h: totalH };
@@ -1399,7 +1602,7 @@ function drawOnCanvas(canvasEl) {
   ctx.fillStyle = '#000000';
 
   rowsToRender.forEach((r, idx) => {
-    const rh = rowHeights[idx];
+    const rh = r.height;
     const midY = curTop + rh / 2;
 
     if (idx > 0) {
@@ -1415,13 +1618,13 @@ function drawOnCanvas(canvasEl) {
       ctx.lineTo(bx + col1, curTop + rh);
       ctx.stroke();
 
-      drawText(r.label, bx, midY, col1);
+      drawText(r.label, bx, midY, col1, r.fid);
       const pLines = splitTwoLines(r.value, 15);
       if (pLines.length === 2) {
-        drawText(pLines[0], bx + col1, curTop + rh * 0.32, bw - col1);
-        drawText(pLines[1], bx + col1, curTop + rh * 0.68, bw - col1);
+        drawText(pLines[0], bx + col1, curTop + rh * 0.32, bw - col1, r.fid);
+        drawText(pLines[1], bx + col1, curTop + rh * 0.68, bw - col1, r.fid);
       } else {
-        drawText(pLines[0], bx + col1, midY, bw - col1);
+        drawText(pLines[0], bx + col1, midY, bw - col1, r.fid);
       }
     } else if (r.type === 'full') {
       ctx.beginPath();
@@ -1429,8 +1632,8 @@ function drawOnCanvas(canvasEl) {
       ctx.lineTo(bx + col1, curTop + rh);
       ctx.stroke();
 
-      drawText(r.label, bx, midY, col1);
-      drawText(r.value, bx + col1, midY, bw - col1);
+      drawText(r.label, bx, midY, col1, r.fid);
+      drawText(r.value, bx + col1, midY, bw - col1, r.fid);
     } else if (r.type === 'pair') {
       if (r.leftShow && r.rightShow) {
         [col1, col3, col4].forEach(cx => {
@@ -1439,29 +1642,44 @@ function drawOnCanvas(canvasEl) {
           ctx.lineTo(bx + cx, curTop + rh);
           ctx.stroke();
         });
-        drawText(r.leftLabel, bx, midY, col1);
-        drawText(r.leftVal, bx + col1, midY, col3 - col1);
-        drawText(r.rightLabel, bx + col3, midY, col4 - col3);
-        drawText(r.rightVal, bx + col4, midY, bw - col4);
+        drawText(r.leftLabel, bx, midY, col1, r.leftFid);
+        drawText(r.leftVal, bx + col1, midY, col3 - col1, r.leftFid);
+        drawText(r.rightLabel, bx + col3, midY, col4 - col3, r.rightFid);
+        drawText(r.rightVal, bx + col4, midY, bw - col4, r.rightFid);
       } else if (r.leftShow) {
         ctx.beginPath();
         ctx.moveTo(bx + col1, curTop);
         ctx.lineTo(bx + col1, curTop + rh);
         ctx.stroke();
-        drawText(r.leftLabel, bx, midY, col1);
-        drawText(r.leftVal, bx + col1, midY, bw - col1);
+        drawText(r.leftLabel, bx, midY, col1, r.leftFid);
+        drawText(r.leftVal, bx + col1, midY, bw - col1, r.leftFid);
       } else if (r.rightShow) {
         ctx.beginPath();
         ctx.moveTo(bx + col1, curTop);
         ctx.lineTo(bx + col1, curTop + rh);
         ctx.stroke();
-        drawText(r.rightLabel, bx, midY, col1);
-        drawText(r.rightVal, bx + col1, midY, bw - col1);
+        drawText(r.rightLabel, bx, midY, col1, r.rightFid);
+        drawText(r.rightVal, bx + col1, midY, bw - col1, r.rightFid);
       }
     }
 
     curTop += rh;
   });
+
+  const hr = Math.max(9, Math.round(bw * 0.024));
+  const hx = bx + bw;
+  const hy = by + totalH;
+  handleBox = { x: hx, y: hy, r: hr };
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+  ctx.fillStyle = '#007aff';
+  ctx.fill();
+  ctx.lineWidth = Math.max(2, Math.round(hr * 0.25));
+  ctx.strokeStyle = '#ffffff';
+  ctx.stroke();
+  ctx.restore();
 }
 
 function draw() {
