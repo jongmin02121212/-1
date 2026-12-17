@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>공사보드판</title>
+<title>공사보드판 v1.2</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -33,6 +33,8 @@
     --sync-badge-text: #1d4ed8;
     --tpl-badge-bg: #ccfbf1;
     --tpl-badge-text: #0f766e;
+    --ver-badge-bg: #e2e8f0;
+    --ver-badge-text: #334155;
     --banner-bg: #fff8e1;
     --banner-border: #ffe082;
     --banner-text: #8d6e00;
@@ -71,6 +73,8 @@
     --sync-badge-text: #93c5fd;
     --tpl-badge-bg: #134e4a;
     --tpl-badge-text: #5eead4;
+    --ver-badge-bg: #293548;
+    --ver-badge-text: #cbd5e1;
     --banner-bg: #3b2f0b;
     --banner-border: #785d14;
     --banner-text: #fcd34d;
@@ -87,7 +91,9 @@
   body { font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; margin: 0; padding: 12px 12px 28px; background: var(--bg-page); color: var(--text-main); transition: background 0.18s, color 0.18s; }
 
   .app-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding: 0 2px; gap: 8px; }
+  .title-wrap { display: flex; align-items: center; gap: 7px; }
   .app-header h2 { margin: 0; font-size: 18px; }
+  .ver-badge { font-size: 11px; font-weight: 700; color: var(--ver-badge-text); background: var(--ver-badge-bg); padding: 2px 7px; border-radius: 999px; }
   .header-actions { display: flex; gap: 6px; align-items: center; }
   .tab-bar { display: flex; gap: 4px; background: var(--bg-tabbar); padding: 4px; border-radius: 10px; margin-bottom: 12px; position: sticky; top: 6px; z-index: 20; }
   .tab-btn { flex: 1; padding: 8px 2px; border: none; border-radius: 8px; background: transparent; color: var(--text-tab); font-size: 11.5px; font-weight: bold; cursor: pointer; transition: 0.15s; white-space: nowrap; }
@@ -181,7 +187,10 @@
 <body>
 
 <div class="app-header">
-  <h2>🚧 공사보드판</h2>
+  <div class="title-wrap">
+    <h2>🚧 공사보드판</h2>
+    <span class="ver-badge">v1.2</span>
+  </div>
   <div class="header-actions">
     <button class="btn-sub" id="themeToggleBtn" style="padding:7px 11px; font-size:12px;" onclick="toggleTheme()">🌙 다크</button>
     <button class="btn-sub" style="padding:7px 11px; font-size:12px;" onclick="forceReload()">🔄 새로고침</button>
@@ -551,6 +560,7 @@
 </div>
 
 <script>
+const APP_VERSION = 'v1.2';
 const ALL_FIELDS = ['f1', 'f2', 'f3', 'f4', 'fManhole', 'f5', 'f6', 'f7', 'f8', 'f9'];
 const SINGLE_ROW_WIDTH_FIELDS = ['f2', 'f3', 'f4', 'fManhole', 'f5'];
 const FIELD_LABELS = {
