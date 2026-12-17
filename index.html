@@ -152,7 +152,7 @@
       <button class="btn-red" onclick="deleteCurrentTemplate()">삭제</button>
     </div>
     <div class="tpl-desc">
-      • <b>칸 설정</b>에서 항목을 숨기거나 켤 수 있고, <b>크기 설정</b>에서 공사명·일자·측점번호·관종·관경 등 각 칸의 <b>높이와 글자 크기</b>를 따로 늘릴 수 있습니다.
+      • <b>칸 설정</b>에서 항목을 숨기거나 켤 수 있고, <b>크기 설정</b>에서 각 칸의 <b>가로 폭·높이·글자 크기</b>를 따로 조절할 수 있습니다.
     </div>
   </div>
 
@@ -289,7 +289,7 @@
       <button class="btn-blue" onclick="loadSelectedTemplate(document.getElementById('editTemplateSelect').value)">불러오기</button>
     </div>
     <div class="tpl-desc">
-      • 저장된 서식을 불러오면 서식 구조(표시 칸·항목별 크기 포함)와 값이 현재 수정 중인 보드판에 바로 반영됩니다.
+      • 저장된 서식을 불러오면 서식 구조(표시 칸·항목별 가로 폭/높이/글자 크기 포함)와 값이 현재 수정 중인 보드판에 바로 반영됩니다.
     </div>
   </div>
 
@@ -427,11 +427,11 @@
 <div class="modal-backdrop" id="sizeModal">
   <div class="modal-card">
     <div class="modal-head">
-      <h4>📏 항목별 칸 높이 · 글자 크기</h4>
+      <h4>📏 항목별 가로 폭 · 칸 높이 · 글자 크기</h4>
       <button class="btn-sub btn-xs" onclick="closeSizeModal()">닫기</button>
     </div>
     <div class="tpl-desc" style="margin-top:0;">
-      슬라이더를 움직여 각 항목의 칸 높이와 글자 크기를 따로 조절하세요.
+      한 줄 항목(맨홀번호·공사구간·일자·시설물명·측점번호)은 <b>가로 폭</b>을 줄여 길이를 맞출 수 있습니다.
     </div>
     <div class="size-manage-list" id="sizeManageList"></div>
     <div class="row">
@@ -470,6 +470,7 @@
 
 <script>
 const ALL_FIELDS = ['f1', 'f2', 'f3', 'f4', 'fManhole', 'f5', 'f6', 'f7', 'f8', 'f9'];
+const SINGLE_ROW_WIDTH_FIELDS = ['f2', 'f3', 'f4', 'fManhole', 'f5'];
 const FIELD_LABELS = {
   f1: '공사명',
   f2: '공사구간',
@@ -484,6 +485,7 @@ const FIELD_LABELS = {
 };
 const DEFAULT_ROW_SCALES = { f1: 1.65, f2: 1.0, f3: 1.0, f4: 1.0, fManhole: 1.0, f5: 1.0, f6: 1.0, f7: 1.0, f8: 1.0, f9: 1.0 };
 const DEFAULT_FONT_SCALES = { f1: 1.0, f2: 1.0, f3: 1.0, f4: 1.0, fManhole: 1.0, f5: 1.0, f6: 1.0, f7: 1.0, f8: 1.0, f9: 1.0 };
+const DEFAULT_COL_WIDTH_SCALES = { f2: 1.0, f3: 1.0, f4: 1.0, fManhole: 1.0, f5: 1.0 };
 
 const HISTORY_FIELDS = ['f1', 'f2', 'f3', 'f4', 'f6', 'f7'];
 const MAX_HISTORY = 30;
@@ -502,6 +504,7 @@ const BUILTIN_TEMPLATES = [
     visibleFields: { f1: true, f2: true, f3: true, f4: true, fManhole: false, f5: true, f6: true, f7: true, f8: true, f9: true },
     rowScales: { ...DEFAULT_ROW_SCALES },
     fontScales: { ...DEFAULT_FONT_SCALES },
+    colWidthScales: { ...DEFAULT_COL_WIDTH_SCALES },
     fields: {
       f1: '동막-옥정간 도로확포장공사 GIS DB 구축용역',
       f2: '안성시 사흥리 일원',
@@ -520,6 +523,7 @@ const BUILTIN_TEMPLATES = [
     visibleFields: { f1: true, f2: false, f3: true, f4: false, fManhole: false, f5: true, f6: true, f7: true, f8: false, f9: true },
     rowScales: { ...DEFAULT_ROW_SCALES, f7: 1.5, f9: 1.5 },
     fontScales: { ...DEFAULT_FONT_SCALES },
+    colWidthScales: { ...DEFAULT_COL_WIDTH_SCALES },
     fields: {
       f1: '안성테크노벨리 일반산단 배전간선\n설치공사 위치탐사 용역',
       f2: '',
@@ -538,6 +542,7 @@ const BUILTIN_TEMPLATES = [
     visibleFields: { f1: true, f2: true, f3: true, f4: true, fManhole: true, f5: true, f6: true, f7: true, f8: true, f9: true },
     rowScales: { ...DEFAULT_ROW_SCALES },
     fontScales: { ...DEFAULT_FONT_SCALES },
+    colWidthScales: { ...DEFAULT_COL_WIDTH_SCALES, fManhole: 0.65 },
     fields: {
       f1: '동막-옥정간 도로확포장공사 GIS DB 구축용역',
       f2: '안성시 사흥리 일원',
@@ -557,6 +562,7 @@ let currentTemplateId = 'tpl_default_pipe';
 let visibleFields = { f1: true, f2: true, f3: true, f4: true, fManhole: false, f5: true, f6: true, f7: true, f8: true, f9: true };
 let rowScales = { ...DEFAULT_ROW_SCALES };
 let fontScales = { ...DEFAULT_FONT_SCALES };
+let colWidthScales = { ...DEFAULT_COL_WIDTH_SCALES };
 let loadedImg = null;
 let currentPhotoId = null;
 let currentPos = 'TL';
@@ -651,10 +657,37 @@ function openSizeModal() {
     resetOne.onclick = () => {
       rowScales[fid] = DEFAULT_ROW_SCALES[fid];
       fontScales[fid] = DEFAULT_FONT_SCALES[fid];
+      if (SINGLE_ROW_WIDTH_FIELDS.includes(fid)) {
+        colWidthScales[fid] = DEFAULT_COL_WIDTH_SCALES[fid] || 1.0;
+      }
       saveAndDraw();
       openSizeModal();
     };
     title.appendChild(resetOne);
+
+    if (SINGLE_ROW_WIDTH_FIELDS.includes(fid)) {
+      const wRow = document.createElement('div');
+      wRow.className = 'size-slider-row';
+      const wLbl = document.createElement('span');
+      wLbl.className = 'sub-lbl';
+      wLbl.textContent = '가로 폭';
+      const wInput = document.createElement('input');
+      wInput.type = 'range';
+      wInput.min = '35';
+      wInput.max = '100';
+      wInput.step = '5';
+      wInput.value = String(Math.round((colWidthScales[fid] ?? 1) * 100));
+      const wBadge = document.createElement('span');
+      wBadge.className = 'val-badge';
+      wBadge.textContent = `${wInput.value}%`;
+      wInput.oninput = () => {
+        colWidthScales[fid] = parseInt(wInput.value, 10) / 100;
+        wBadge.textContent = `${wInput.value}%`;
+        saveAndDraw();
+      };
+      wRow.append(wLbl, wInput, wBadge);
+      item.appendChild(wRow);
+    }
 
     const hRow = document.createElement('div');
     hRow.className = 'size-slider-row';
@@ -712,6 +745,7 @@ function closeSizeModal() {
 function resetAllFieldSizes() {
   rowScales = { ...DEFAULT_ROW_SCALES };
   fontScales = { ...DEFAULT_FONT_SCALES };
+  colWidthScales = { ...DEFAULT_COL_WIDTH_SCALES };
   saveAndDraw();
   openSizeModal();
 }
@@ -845,7 +879,7 @@ function saveHistoryItem() {
   renderHistoryManageList();
 }
 
-function initTemplates(savedTemplates, savedActiveId, savedVisibleFields, savedRowScales, savedFontScales) {
+function initTemplates(savedTemplates, savedActiveId, savedVisibleFields, savedRowScales, savedFontScales, savedColWidthScales) {
   const customOnly = Array.isArray(savedTemplates)
     ? savedTemplates.filter(t => !BUILTIN_TEMPLATES.some(b => b.id === t.id))
     : [];
@@ -864,6 +898,7 @@ function initTemplates(savedTemplates, savedActiveId, savedVisibleFields, savedR
   };
   rowScales = { ...DEFAULT_ROW_SCALES, ...(active && active.rowScales ? active.rowScales : {}), ...(savedRowScales || {}) };
   fontScales = { ...DEFAULT_FONT_SCALES, ...(active && active.fontScales ? active.fontScales : {}), ...(savedFontScales || {}) };
+  colWidthScales = { ...DEFAULT_COL_WIDTH_SCALES, ...(active && active.colWidthScales ? active.colWidthScales : {}), ...(savedColWidthScales || {}) };
   renderTemplateSelect();
   applyVisibleFieldsUI();
 }
@@ -900,6 +935,7 @@ function loadSelectedTemplate(tplId) {
   }
   rowScales = { ...DEFAULT_ROW_SCALES, ...(tpl.rowScales || {}) };
   fontScales = { ...DEFAULT_FONT_SCALES, ...(tpl.fontScales || {}) };
+  colWidthScales = { ...DEFAULT_COL_WIDTH_SCALES, ...(tpl.colWidthScales || {}) };
   applyVisibleFieldsUI();
   renderTemplateSelect();
 
@@ -926,6 +962,7 @@ function saveAsNewTemplate() {
     visibleFields: { ...visibleFields },
     rowScales: { ...rowScales },
     fontScales: { ...fontScales },
+    colWidthScales: { ...colWidthScales },
     fields: fieldsObj
   };
   templates.push(newTpl);
@@ -962,6 +999,7 @@ function overwriteCurrentTemplate() {
     visibleFields: { ...visibleFields },
     rowScales: { ...rowScales },
     fontScales: { ...fontScales },
+    colWidthScales: { ...colWidthScales },
     fields: fieldsObj
   };
   persistTemplates();
@@ -1131,6 +1169,7 @@ function getCurrentFormState() {
     visibleFields: { ...visibleFields },
     rowScales: { ...rowScales },
     fontScales: { ...fontScales },
+    colWidthScales: { ...colWidthScales },
     pos: currentPos,
     relPos: { ...relPos },
     scale: document.getElementById('boardScale').value
@@ -1173,6 +1212,7 @@ async function restorePhotoRecord(id) {
   if (rec.visibleFields) visibleFields = { ...visibleFields, ...rec.visibleFields };
   if (rec.rowScales) rowScales = { ...DEFAULT_ROW_SCALES, ...rec.rowScales };
   if (rec.fontScales) fontScales = { ...DEFAULT_FONT_SCALES, ...rec.fontScales };
+  if (rec.colWidthScales) colWidthScales = { ...DEFAULT_COL_WIDTH_SCALES, ...rec.colWidthScales };
   applyVisibleFieldsUI();
   renderTemplateSelect();
   ALL_FIELDS.forEach(fid => { if (rec.fields && rec.fields[fid] !== undefined) document.getElementById(fid).value = rec.fields[fid]; });
@@ -1279,7 +1319,7 @@ window.onload = function() {
 
   const savedTemplates = JSON.parse(localStorage.getItem('boardCustomTemplates') || '[]');
   const savedActiveTpl = localStorage.getItem('boardActiveTemplateId') || saved.templateId;
-  initTemplates(savedTemplates, savedActiveTpl, saved.visibleFields, saved.rowScales, saved.fontScales);
+  initTemplates(savedTemplates, savedActiveTpl, saved.visibleFields, saved.rowScales, saved.fontScales, saved.colWidthScales);
 
   const savedHist = JSON.parse(localStorage.getItem('boardFieldHistory') || '{}');
   HISTORY_FIELDS.forEach(id => {
@@ -1356,7 +1396,8 @@ function saveAndDraw() {
     templateId: currentTemplateId,
     visibleFields: { ...visibleFields },
     rowScales: { ...rowScales },
-    fontScales: { ...fontScales }
+    fontScales: { ...fontScales },
+    colWidthScales: { ...colWidthScales }
   };
   ALL_FIELDS.forEach(id => { config[id] = document.getElementById(id).value; });
   localStorage.setItem('boardConfig', JSON.stringify(config));
@@ -1610,18 +1651,21 @@ function drawOnCanvas(canvasEl, options = {}) {
       fid: 'f1',
       label: '공사명',
       value: document.getElementById('f1').value,
-      height: Math.round(baseRowH * (rowScales.f1 || 1.65))
+      height: Math.round(baseRowH * (rowScales.f1 || 1.65)),
+      widthScale: 1
     });
   }
   ['f2', 'f3', 'f4', 'fManhole', 'f5'].forEach(fid => {
     if (visibleFields[fid]) {
       const dispLabel = fid === 'f3' ? '일 자' : FIELD_LABELS[fid];
+      const wScale = Math.min(Math.max(colWidthScales[fid] ?? 1, 0.35), 1);
       rowsToRender.push({
         type: 'full',
         fid,
         label: dispLabel,
         value: document.getElementById(fid).value,
-        height: Math.round(baseRowH * (rowScales[fid] || 1))
+        height: Math.round(baseRowH * (rowScales[fid] || 1)),
+        widthScale: wScale
       });
     }
   });
@@ -1643,7 +1687,8 @@ function drawOnCanvas(canvasEl, options = {}) {
       rightFid: 'f7',
       rightLabel: '관경',
       rightVal: document.getElementById('f7').value.replace(/\n+/g, ' / '),
-      height: Math.round(baseRowH * hScale)
+      height: Math.round(baseRowH * hScale),
+      widthScale: 1
     });
   }
   if (hasPair2) {
@@ -1661,7 +1706,8 @@ function drawOnCanvas(canvasEl, options = {}) {
       rightFid: 'f9',
       rightLabel: '심도',
       rightVal: document.getElementById('f9').value,
-      height: Math.round(baseRowH * hScale)
+      height: Math.round(baseRowH * hScale),
+      widthScale: 1
     });
   }
 
@@ -1683,25 +1729,29 @@ function drawOnCanvas(canvasEl, options = {}) {
     boardBox = { x: bx, y: by, w: bw, h: totalH };
   }
 
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(bx, by, bw, totalH);
   ctx.strokeStyle = '#000000';
   ctx.lineWidth = lineW;
-  ctx.strokeRect(bx, by, bw, totalH);
 
   let curTop = by;
-  ctx.fillStyle = '#000000';
-
   rowsToRender.forEach((r, idx) => {
     const rh = r.height;
     const midY = curTop + rh / 2;
+    const rowW = r.type === 'full'
+      ? Math.max(col1 + Math.round(bw * 0.12), Math.round(bw * (r.widthScale ?? 1)))
+      : bw;
 
-    if (idx > 0) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(bx, curTop, rowW, rh);
+    ctx.strokeRect(bx, curTop, rowW, rh);
+
+    if (idx > 0 && rowW < bw) {
       ctx.beginPath();
       ctx.moveTo(bx, curTop);
       ctx.lineTo(bx + bw, curTop);
       ctx.stroke();
     }
+
+    ctx.fillStyle = '#000000';
 
     if (r.type === 'project') {
       ctx.beginPath();
@@ -1712,10 +1762,10 @@ function drawOnCanvas(canvasEl, options = {}) {
       drawText(r.label, bx, midY, col1, r.fid);
       const pLines = splitTwoLines(r.value, 15);
       if (pLines.length === 2) {
-        drawText(pLines[0], bx + col1, curTop + rh * 0.32, bw - col1, r.fid);
-        drawText(pLines[1], bx + col1, curTop + rh * 0.68, bw - col1, r.fid);
+        drawText(pLines[0], bx + col1, curTop + rh * 0.32, rowW - col1, r.fid);
+        drawText(pLines[1], bx + col1, curTop + rh * 0.68, rowW - col1, r.fid);
       } else {
-        drawText(pLines[0], bx + col1, midY, bw - col1, r.fid);
+        drawText(pLines[0], bx + col1, midY, rowW - col1, r.fid);
       }
     } else if (r.type === 'full') {
       ctx.beginPath();
@@ -1724,11 +1774,11 @@ function drawOnCanvas(canvasEl, options = {}) {
       ctx.stroke();
 
       drawText(r.label, bx, midY, col1, r.fid);
-      drawText(r.value, bx + col1, midY, bw - col1, r.fid);
+      drawText(r.value, bx + col1, midY, rowW - col1, r.fid);
     } else if (r.type === 'pair') {
       const hasDia = r.rightFid === 'f7' && r.rightShow;
       const diaLeft = r.leftShow ? bx + col4 : bx + col1;
-      const diaRight = bx + bw;
+      const diaRight = bx + rowW;
 
       if (r.leftShow && r.rightShow) {
         [col1, col3, col4].forEach(cx => {
@@ -1740,21 +1790,21 @@ function drawOnCanvas(canvasEl, options = {}) {
         drawText(r.leftLabel, bx, midY, col1, r.leftFid);
         drawText(r.leftVal, bx + col1, midY, col3 - col1, r.leftFid);
         drawText(r.rightLabel, bx + col3, midY, col4 - col3, r.rightFid);
-        drawText(r.rightVal, bx + col4, midY, bw - col4, r.rightFid);
+        drawText(r.rightVal, bx + col4, midY, rowW - col4, r.rightFid);
       } else if (r.leftShow) {
         ctx.beginPath();
         ctx.moveTo(bx + col1, curTop);
         ctx.lineTo(bx + col1, curTop + rh);
         ctx.stroke();
         drawText(r.leftLabel, bx, midY, col1, r.leftFid);
-        drawText(r.leftVal, bx + col1, midY, bw - col1, r.leftFid);
+        drawText(r.leftVal, bx + col1, midY, rowW - col1, r.leftFid);
       } else if (r.rightShow) {
         ctx.beginPath();
         ctx.moveTo(bx + col1, curTop);
         ctx.lineTo(bx + col1, curTop + rh);
         ctx.stroke();
         drawText(r.rightLabel, bx, midY, col1, r.rightFid);
-        drawText(r.rightVal, bx + col1, midY, bw - col1, r.rightFid);
+        drawText(r.rightVal, bx + col1, midY, rowW - col1, r.rightFid);
       }
 
       if (showDiaHandles && hasDia) {
