@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>공사보드판 v1.2</title>
+<title>공사보드판 v1.3</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -90,11 +90,11 @@
 
   body { font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; margin: 0; padding: 12px 12px 28px; background: var(--bg-page); color: var(--text-main); transition: background 0.18s, color 0.18s; }
 
-  .app-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding: 0 2px; gap: 8px; }
-  .title-wrap { display: flex; align-items: center; gap: 7px; }
+  .app-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding: 0 2px; gap: 6px; flex-wrap: wrap; }
+  .title-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .app-header h2 { margin: 0; font-size: 18px; }
-  .ver-badge { font-size: 11px; font-weight: 700; color: var(--ver-badge-text); background: var(--ver-badge-bg); padding: 2px 7px; border-radius: 999px; }
-  .header-actions { display: flex; gap: 6px; align-items: center; }
+  .ver-badge { font-size: 11px; font-weight: 700; color: var(--ver-badge-text); background: var(--ver-badge-bg); padding: 3px 7px; border-radius: 999px; }
+  .header-actions { display: flex; gap: 5px; align-items: center; }
   .tab-bar { display: flex; gap: 4px; background: var(--bg-tabbar); padding: 4px; border-radius: 10px; margin-bottom: 12px; position: sticky; top: 6px; z-index: 20; }
   .tab-btn { flex: 1; padding: 8px 2px; border: none; border-radius: 8px; background: transparent; color: var(--text-tab); font-size: 11.5px; font-weight: bold; cursor: pointer; transition: 0.15s; white-space: nowrap; }
   .tab-btn.active { background: var(--accent); color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
@@ -182,6 +182,11 @@
   .size-slider-row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
   .size-slider-row:last-child { margin-bottom: 0; }
   .size-slider-row span.sub-lbl { width: 52px; font-size: 11.5px; color: var(--text-muted); font-weight: 600; flex-shrink: 0; }
+
+  .changelog-list { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin: 4px 0 12px; max-height: 60vh; }
+  .changelog-item { background: var(--bg-subtle); border: 1px solid var(--border-soft); border-radius: 10px; padding: 10px 12px; }
+  .changelog-ver { font-size: 13px; font-weight: 800; color: var(--accent); margin-bottom: 5px; }
+  .changelog-item ul { margin: 0; padding-left: 16px; font-size: 12.5px; line-height: 1.5; color: var(--text-sub); }
 </style>
 </head>
 <body>
@@ -189,11 +194,12 @@
 <div class="app-header">
   <div class="title-wrap">
     <h2>🚧 공사보드판</h2>
-    <span class="ver-badge">v1.2</span>
+    <span class="ver-badge">v1.3</span>
+    <button class="btn-soft-blue btn-xs" onclick="openChangelogModal()">업데이트 내용</button>
   </div>
   <div class="header-actions">
-    <button class="btn-sub" id="themeToggleBtn" style="padding:7px 11px; font-size:12px;" onclick="toggleTheme()">🌙 다크</button>
-    <button class="btn-sub" style="padding:7px 11px; font-size:12px;" onclick="forceReload()">🔄 새로고침</button>
+    <button class="btn-sub" id="themeToggleBtn" style="padding:7px 10px; font-size:12px;" onclick="toggleTheme()">🌙 다크</button>
+    <button class="btn-sub" style="padding:7px 10px; font-size:12px;" onclick="forceReload()">🔄 새로고침</button>
   </div>
 </div>
 
@@ -496,6 +502,44 @@
   </div>
 </div>
 
+<!-- ================= 업데이트 내용 모달 ================= -->
+<div class="modal-backdrop" id="changelogModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h4>📋 업데이트 내용 (v1.3)</h4>
+      <button class="btn-sub btn-xs" onclick="closeChangelogModal()">닫기</button>
+    </div>
+    <div class="changelog-list">
+      <div class="changelog-item">
+        <div class="changelog-ver">v1.3 (최신)</div>
+        <ul>
+          <li>상단 버전 옆에 <b>업데이트 내용</b> 버튼 및 팝업 추가</li>
+        </ul>
+      </div>
+      <div class="changelog-item">
+        <div class="changelog-ver">v1.2</div>
+        <ul>
+          <li>상단 헤더에 <b>다크 / 라이트 테마 전환</b> 버튼 추가 (선택 상태 저장)</li>
+        </ul>
+      </div>
+      <div class="changelog-item">
+        <div class="changelog-ver">v1.1</div>
+        <ul>
+          <li>갤러리 저장 시 파란색·주황색 조절 핸들 점 자동 숨김 처리</li>
+          <li>서식 관리, 칸 표시 설정, 항목별 가로 폭·높이·글자 크기 조절 추가</li>
+        </ul>
+      </div>
+      <div class="changelog-item">
+        <div class="changelog-ver">v1.0</div>
+        <ul>
+          <li>공사보드판 입력, 사진 촬영·합성, 수정, 모아보기 기본 기능 구성</li>
+        </ul>
+      </div>
+    </div>
+    <button class="btn-blue" style="width:100%;" onclick="closeChangelogModal()">확인</button>
+  </div>
+</div>
+
 <!-- ================= 서식 칸 설정 모달 ================= -->
 <div class="modal-backdrop" id="columnModal">
   <div class="modal-card">
@@ -560,7 +604,7 @@
 </div>
 
 <script>
-const APP_VERSION = 'v1.2';
+const APP_VERSION = 'v1.3';
 const ALL_FIELDS = ['f1', 'f2', 'f3', 'f4', 'fManhole', 'f5', 'f6', 'f7', 'f8', 'f9'];
 const SINGLE_ROW_WIDTH_FIELDS = ['f2', 'f3', 'f4', 'fManhole', 'f5'];
 const FIELD_LABELS = {
@@ -672,6 +716,14 @@ let hideHandlesForExport = false;
 const inputPreviewCanvasEl = document.getElementById('inputPreviewCanvas');
 const shootCanvasEl = document.getElementById('shootCanvas');
 const editCanvasEl = document.getElementById('editCanvas');
+
+function openChangelogModal() {
+  document.getElementById('changelogModal').classList.add('open');
+}
+
+function closeChangelogModal() {
+  document.getElementById('changelogModal').classList.remove('open');
+}
 
 function applyTheme(theme) {
   const isDark = theme === 'dark';
