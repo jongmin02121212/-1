@@ -119,6 +119,21 @@
 
 <!-- ================= [탭 1] 보드판 내용 입력 ================= -->
 <div class="tab-panel active" id="tab-1">
+  <div class="card sync-bar">
+    <h3>
+      <span>👥 현장 공유 코드 (공사명·구간 공유)</span>
+      <span class="sync-status" id="syncBadge">대기중</span>
+    </h3>
+    <div class="row">
+      <input type="text" id="roomCode" placeholder="예: ANSEONG-01" value="ANSEONG-01">
+      <button class="btn-blue" onclick="copyShareCode()">공유 복사</button>
+      <button class="btn-sub" onclick="pasteShareCode()">불러오기</button>
+    </div>
+    <div class="sync-help">
+      • 같은 현장 팀원에게 <b>공유 복사</b>를 눌러 카톡 등으로 보내고, 받은 사람은 <b>불러오기</b>를 누르면 공사명·공사구간이 즉시 맞춰집니다.
+    </div>
+  </div>
+
   <div class="card tpl-box">
     <h3>
       <span>🗂️ 보드판 서식 관리</span>
@@ -137,21 +152,6 @@
     </div>
     <div class="tpl-desc">
       • <b>칸 설정</b>에서 항목을 숨기거나 켤 수 있고, <b>크기 설정</b>에서 공사명·일자·측점번호·관종·관경 등 각 칸의 <b>높이와 글자 크기</b>를 따로 늘릴 수 있습니다.
-    </div>
-  </div>
-
-  <div class="card sync-bar">
-    <h3>
-      <span>👥 현장 공유 코드 (공사명·구간 공유)</span>
-      <span class="sync-status" id="syncBadge">대기중</span>
-    </h3>
-    <div class="row">
-      <input type="text" id="roomCode" placeholder="예: ANSEONG-01" value="ANSEONG-01">
-      <button class="btn-blue" onclick="copyShareCode()">공유 복사</button>
-      <button class="btn-sub" onclick="pasteShareCode()">불러오기</button>
-    </div>
-    <div class="sync-help">
-      • 같은 현장 팀원에게 <b>공유 복사</b>를 눌러 카톡 등으로 보내고, 받은 사람은 <b>불러오기</b>를 누르면 공사명·공사구간이 즉시 맞춰집니다.
     </div>
   </div>
 
@@ -554,10 +554,10 @@ let currentPhotoId = null;
 let currentPos = 'TL';
 let boardBox = { x: 0, y: 0, w: 0, h: 0 };
 let handleBox = { x: 0, y: 0, r: 0 };
-let diaVHandle = null; // { x, y, r, topY, baseRowH }
-let diaHHandle = null; // { x, y, r, leftX, rightX }
+let diaVHandle = null;
+let diaHHandle = null;
 let relPos = { x: 0.025, y: 0.025 };
-let dragMode = null; // 'move' | 'resize' | 'diaHeight' | 'diaWidth' | null
+let dragMode = null;
 let dragOffset = { x: 0, y: 0 };
 let fieldHistory = { f1: [], f2: [], f3: [], f4: [], f6: [], f7: [] };
 let editingHistIndex = null;
