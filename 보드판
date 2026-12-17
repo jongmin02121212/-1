@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>공사보드판</title>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; margin: 0; padding: 12px 12px 28px; background: #f2f2f7; color: #1c1c1e; }
+
+  .app-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding: 0 2px; }
+  .app-header h2 { margin: 0; font-size: 18px; }
+  .tab-bar { display: flex; gap: 4px; background: #e5e5ea; padding: 4px; border-radius: 10px; margin-bottom: 12px; position: sticky; top: 6px; z-index: 20; }
+  .tab-btn { flex: 1; padding: 8px 2px; border: none; border-radius: 8px; background: transparent; color: #48484a; font-size: 11.5px; font-weight: bold; cursor: pointer; transition: 0.15s; white-space: nowrap; }
+  .tab-btn.active { background: #007aff; color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.15); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .card { background: #fff; padding: 14px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 12px; }
+  h3 { margin: 0 0 11px 0; font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .h3-actions { display: flex; gap: 5px; }
+  .row { display: flex; gap: 6px; align-items: center; margin-bottom: 9px; }
+  .row:last-child { margin-bottom: 0; }
+  .row label { width: 64px; font-size: 13px; font-weight: bold; color: #333; flex-shrink: 0; }
+  input[type="text"], select, textarea { flex: 1; padding: 9px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; background: #fff; min-width: 0; box-sizing: border-box; }
+  textarea { resize: vertical; min-height: 54px; line-height: 1.35; }
+  select.hist-select { max-width: 96px; font-size: 12px; background: #f8fafc; color: #1e40af; font-weight: 600; border-color: #cbd5e1; }
+  input[type="range"] { flex: 1; accent-color: #007aff; }
+  button { padding: 9px 10px; border: none; border-radius: 8px; font-weight: bold; font-size: 12.5px; cursor: pointer; flex-shrink: 0; }
+  .btn-xs { padding: 5px 8px; font-size: 11.5px; border-radius: 6px; }
+  .btn-clear { background: #f2f2f7; color: #636366; border: 1px solid #d1d1d6; padding: 8px 9px; font-size: 13px; }
+  .btn-sub { background: #e5e5ea; color: #000; }
+  .btn-blue { background: #007aff; color: #fff; }
+  .btn-soft-blue { background: #eef6ff; color: #007aff; border: 1px solid #bfdbfe; }
+  .btn-green { background: #34c759; color: #fff; }
+  .btn-red { background: #ff3b30; color: #fff; }
+  .btn-next { width: 100%; background: #007aff; color: #fff; font-size: 15px; padding: 13px; margin-top: 6px; }
+  .btn-pos { flex: 1; background: #f2f2f7; color: #333; border: 1px solid #d1d1d6; padding: 8px 4px; }
+  .btn-pos.active { background: #007aff; color: #fff; border-color: #007aff; }
+  .btn-group { display: flex; gap: 8px; margin-bottom: 10px; }
+  .btn-camera { flex: 1.3; background: #007aff; color: #fff; font-size: 15px; padding: 13px; }
+  .btn-album { flex: 1; background: #5856d6; color: #fff; font-size: 15px; padding: 13px; }
+  .btn-save { background: #34c759; color: #fff; width: 100%; font-size: 15px; padding: 13px; margin-top: 10px; }
+
+  .tpl-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; }
+  .tpl-badge { font-size: 11px; font-weight: bold; color: #0f766e; background: #ccfbf1; padding: 3px 8px; border-radius: 10px; }
+  .tpl-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tpl-desc { font-size: 11px; color: #64748b; margin-top: 6px; line-height: 1.4; }
+
+  .sync-bar { background: #eef6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 12px; }
+  .sync-status { font-size: 11px; font-weight: bold; color: #1d4ed8; background: #dbeafe; padding: 3px 8px; border-radius: 10px; }
+  .sync-help { font-size: 11px; color: #475569; margin-top: 6px; line-height: 1.4; }
+
+  .edit-banner { display: none; background: #fff8e1; border: 1px solid #ffe082; color: #8d6e00; padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: bold; margin-bottom: 10px; align-items: center; justify-content: space-between; }
+  .edit-banner button { background: #ffecb3; color: #5d4037; padding: 4px 8px; font-size: 12px; }
+
+  .search-bar { display: flex; gap: 8px; margin-bottom: 10px; }
+  .recent-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .recent-item { border: 2px solid #e5e5ea; border-radius: 10px; padding: 8px; background: #fafafa; position: relative; cursor: pointer; display: flex; flex-direction: column; }
+  .recent-item.active { border-color: #007aff; background: #eef4ff; }
+  .recent-item img { width: 100%; height: 105px; object-fit: cover; border-radius: 6px; display: block; margin-bottom: 6px; background: #ddd; }
+  .recent-point { font-size: 13px; font-weight: 800; color: #005bb5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 2px; }
+  .recent-spec { font-size: 11px; font-weight: 600; color: #1c1c1e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 2px; }
+  .recent-meta { font-size: 10px; color: #666; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 6px; }
+  .recent-edit-link { font-size: 11px; font-weight: bold; color: #007aff; text-align: right; border-top: 1px solid #e5e5ea; padding-top: 5px; margin-top: auto; }
+  .recent-del { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,0.65); color: #fff; border-radius: 50%; width: 22px; height: 22px; font-size: 13px; line-height: 22px; text-align: center; padding: 0; }
+  .count-badge { font-size: 12px; background: #e5e5ea; color: #333; padding: 2px 8px; border-radius: 12px; }
+  .empty-state { text-align: center; color: #8e8e93; font-size: 13px; padding: 36px 10px; }
+
+  .canvas-wrap { text-align: center; }
+  canvas { max-width: 100%; border: 1px solid #ddd; border-radius: 8px; touch-action: none; }
+  .hint { font-size: 12px; color: #666; text-align: center; margin-top: 8px; line-height: 1.4; }
+  .val-badge { width: 40px; text-align: right; font-size: 13px; font-weight: bold; color: #007aff; }
+  .grid-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 9px; }
+  .grid-2col .mini-field { display: flex; flex-direction: column; gap: 4px; }
+  .grid-2col label { font-size: 12px; font-weight: bold; color: #333; }
+
+  .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 50; align-items: center; justify-content: center; padding: 14px; }
+  .modal-backdrop.open { display: flex; }
+  .modal-card { width: 100%; max-width: 420px; max-height: 82vh; background: #fff; border-radius: 14px; padding: 14px; box-shadow: 0 10px 28px rgba(0,0,0,0.25); display: flex; flex-direction: column; }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .modal-head h4 { margin: 0; font-size: 15px; }
+  .hist-manage-list { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin: 10px 0; max-height: 44vh; }
+  .hist-manage-item { display: flex; align-items: center; gap: 6px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 7px 9px; }
+  .hist-manage-text { flex: 1; font-size: 13px; word-break: break-all; white-space: pre-line; }
+
+  .col-toggle-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 12px; }
+  .col-toggle-item { display: flex; align-items: center; gap: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 9px 10px; font-size: 13px; font-weight: bold; cursor: pointer; }
+  .col-toggle-item input { width: 17px; height: 17px; accent-color: #007aff; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <h2>🚧 공사보드판</h2>
+  <button class="btn-sub" style="padding:7px 11px; font-size:12px;" onclick="forceReload()">🔄 새로고침</button>
+</div>
+
+<div class="tab-bar">
+  <button class="tab-btn active" id="tabBtn-1" onclick="switchTab(1)">1. 보드판 입력</button>
+  <button class="tab-btn" id="tabBtn-2" onclick="switchTab(2)">2. 사진촬영</button>
+  <button class="tab-btn" id="tabBtn-3" onclick="switchTab(3)">3. 사진수정</button>
+  <button class="tab-btn" id="tabBtn-4" onclick="switchTab(4)">4. 사진모아보기</button>
+</div>
+
+<div class="edit-banner" id="editBanner">
+  <span id="editBannerText">✏️ 기존 사진 수정 중</span>
+  <button onclick="exitEditMode()">수정 종료</button>
+</div>
+
+<!-- ================= [탭 1] 보드판 내용 입력 ================= -->
+<div class="tab-panel active" id="tab-1">
+  <div class="card tpl-box">
+    <h3>
+      <span>🗂️ 보드판 서식 관리</span>
+      <span class="tpl-badge" id="activeTplBadge1">기본 관로 서식</span>
+    </h3>
+    <div class="row">
+      <select id="templateSelect" onchange="loadSelectedTemplate(this.value)"></select>
+      <button class="btn-soft-blue" onclick="openColumnModal()">칸 설정</button>
+    </div>
+    <div class="tpl-btns">
+      <button class="btn-green" onclick="saveAsNewTemplate()">새 서식 저장</button>
+      <button class="btn-sub" onclick="renameCurrentTemplate()">이름 변경</button>
+      <button class="btn-sub" onclick="overwriteCurrentTemplate()">덮어쓰기</button>
+      <button class="btn-red" onclick="deleteCurrentTemplate()">삭제</button>
+    </div>
+    <div class="tpl-desc">
+      • <b>칸 설정</b>에서 공사명·공사구간·관경·심도 등 불필요한 서식 칸을 끄거나 켤 수 있고, <b>새 서식 저장</b>·<b>덮어쓰기</b>로 서식별 칸 구성을 저장할 수 있습니다.
+    </div>
+  </div>
+
+  <div class="card sync-bar">
+    <h3>
+      <span>👥 현장 공유 코드 (공사명·구간 공유)</span>
+      <span class="sync-status" id="syncBadge">대기중</span>
+    </h3>
+    <div class="row">
+      <input type="text" id="roomCode" placeholder="예: ANSEONG-01" value="ANSEONG-01">
+      <button class="btn-blue" onclick="copyShareCode()">공유 복사</button>
+      <button class="btn-sub" onclick="pasteShareCode()">불러오기</button>
+    </div>
+    <div class="sync-help">
+      • 같은 현장 팀원에게 <b>공유 복사</b>를 눌러 카톡 등으로 보내고, 받은 사람은 <b>불러오기</b>를 누르면 공사명·공사구간이 즉시 맞춰집니다.
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>
+      <span>📋 보드판 내용 입력</span>
+      <div class="h3-actions">
+        <button class="btn-soft-blue btn-xs" onclick="openHistoryModal()">기록 관리</button>
+        <button class="btn-sub btn-xs" onclick="resetInputFields()">초기화</button>
+      </div>
+    </h3>
+
+    <div class="row" id="wrap-f1">
+      <label>공사명</label>
+      <textarea id="f1">동막-옥정간 도로확포장공사 GIS DB 구축용역</textarea>
+      <select class="hist-select" id="sel-f1" onchange="applyHistorySelect('f1', this)"><option value="">이전 기록</option></select>
+      <button class="btn-clear" title="공사명 지우기" onclick="clearInputField('f1')">×</button>
+    </div>
+
+    <div class="row" id="wrap-f2">
+      <label>공사구간</label>
+      <input type="text" id="f2" value="안성시 사흥리 일원">
+      <select class="hist-select" id="sel-f2" onchange="applyHistorySelect('f2', this)"><option value="">이전 기록</option></select>
+      <button class="btn-clear" title="공사구간 지우기" onclick="clearInputField('f2')">×</button>
+    </div>
+
+    <div class="row" id="wrap-f3">
+      <label>일자</label>
+      <input type="text" id="f3">
+      <select class="hist-select" id="sel-f3" onchange="applyHistorySelect('f3', this)"><option value="">최근 일자</option></select>
+      <button class="btn-clear" title="일자 지우기" onclick="clearInputField('f3')">×</button>
+    </div>
+
+    <div class="row" id="wrap-f4">
+      <label>시설물명</label>
+      <input type="text" id="f4" value="제수변">
+      <select class="hist-select" id="sel-f4" onchange="applyHistorySelect('f4', this)"><option value="">목록</option></select>
+      <button class="btn-clear" title="시설물명 지우기" onclick="clearInputField('f4')">×</button>
+    </div>
+
+    <div class="row" id="wrap-manhole">
+      <label>맨홀번호</label>
+      <input type="text" id="fManhole" value="UM001" placeholder="예: UM001">
+      <button class="btn-sub" onclick="incField('fManhole')">+1</button>
+      <button class="btn-clear" title="맨홀번호 지우기" onclick="clearInputField('fManhole')">×</button>
+    </div>
+
+    <div class="row" id="wrap-f5">
+      <label>측점번호</label>
+      <input type="text" id="f5" value="S260604-001J">
+      <button class="btn-sub" onclick="incField('f5')">+1</button>
+      <button class="btn-clear" title="측점번호 지우기" onclick="clearInputField('f5')">×</button>
+    </div>
+
+    <div class="row" id="wrap-f6">
+      <label>관종</label>
+      <input type="text" id="f6" value="주철(소프트)">
+      <select class="hist-select" id="sel-f6" onchange="applyHistorySelect('f6', this)"><option value="">목록</option></select>
+      <button class="btn-clear" title="관종 지우기" onclick="clearInputField('f6')">×</button>
+    </div>
+
+    <div class="row" id="wrap-f7">
+      <label>관경</label>
+      <textarea id="f7" style="min-height:42px;">200</textarea>
+      <select class="hist-select" id="sel-f7" onchange="applyHistorySelect('f7', this)"><option value="">목록</option></select>
+      <button class="btn-clear" title="관경 지우기" onclick="clearInputField('f7')">×</button>
+    </div>
+
+    <div class="row" id="wrap-f8">
+      <label>이격거리</label>
+      <input type="text" id="f8" value="직접측량">
+      <button class="btn-clear" title="이격거리 지우기" onclick="clearInputField('f8')">×</button>
+    </div>
+
+    <div class="row" id="wrap-f9">
+      <label>심도</label>
+      <input type="text" id="f9" value="" placeholder="예: 측설 또는 수치">
+      <button class="btn-clear" title="심도 지우기" onclick="clearInputField('f9')">×</button>
+    </div>
+  </div>
+
+  <button class="btn-next" onclick="switchTab(2)">다음 단계로 (사진촬영 📷) ›</button>
+</div>
+
+<!-- ================= [탭 2] 사진촬영 ================= -->
+<div class="tab-panel" id="tab-2">
+  <div class="card">
+    <h3>📷 새 사진 촬영 및 합성</h3>
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" onchange="loadPhoto(event)">
+    <input type="file" id="albumInput" accept="image/*" style="display:none" onchange="loadPhoto(event)">
+    <div class="btn-group">
+      <button class="btn-camera" onclick="document.getElementById('cameraInput').click()">📷 새 사진 찍기</button>
+      <button class="btn-album" onclick="document.getElementById('albumInput').click()">🖼️ 앨범 선택</button>
+    </div>
+    <div class="canvas-wrap" id="shootCanvasWrap">
+      <canvas id="shootCanvas"></canvas>
+      <button class="btn-save" id="saveBtnShoot" style="display:none;" onclick="saveToGallery()">💾 갤러리(사진 앱)에 저장</button>
+      <button class="btn-sub" id="goEditBtn" style="display:none; width:100%; margin-top:8px; padding:11px;" onclick="switchTab(3)">✏️ 글자·위치·크기 바로 수정 (3번 탭)</button>
+      <div class="hint" id="saveHintShoot" style="display:none;">
+        저장 버튼이 열리지 않으면 이미지를 <b>길게 눌러 '사진에 저장'</b>을 선택하세요.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= [탭 3] 사진수정 ================= -->
+<div class="tab-panel" id="tab-3">
+  <div class="card tpl-box">
+    <h3>
+      <span>🗂️ 서식 불러오기</span>
+      <span class="tpl-badge" id="activeTplBadge3">기본 관로 서식</span>
+    </h3>
+    <div class="row">
+      <select id="editTemplateSelect" onchange="loadSelectedTemplate(this.value)"></select>
+      <button class="btn-blue" onclick="loadSelectedTemplate(document.getElementById('editTemplateSelect').value)">불러오기</button>
+    </div>
+    <div class="tpl-desc">
+      • 저장된 서식을 불러오면 서식 구조(표시 칸 포함)와 항목 값이 현재 수정 중인 보드판에 바로 반영됩니다.
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>
+      <span>🖼️ 수정 미리보기</span>
+      <button class="btn-sub" style="padding:5px 9px; font-size:11.5px;" onclick="document.getElementById('albumInput').click()">다른 사진</button>
+    </h3>
+    <div class="canvas-wrap" id="editCanvasWrap">
+      <canvas id="editCanvas"></canvas>
+      <div class="hint">보드판을 손가락으로 끌어 원하는 위치로 이동할 수 있습니다.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>📐 보드판 위치 및 크기</h3>
+    <div class="row">
+      <label>빠른 위치</label>
+      <button class="btn-pos active" data-pos="TL" onclick="setPos('TL')">좌상단</button>
+      <button class="btn-pos" data-pos="TR" onclick="setPos('TR')">우상단</button>
+      <button class="btn-pos" data-pos="BL" onclick="setPos('BL')">좌하단</button>
+      <button class="btn-pos" data-pos="BR" onclick="setPos('BR')">우하단</button>
+    </div>
+    <div class="row">
+      <label>미세 이동</label>
+      <button class="btn-sub" style="flex:1" onclick="nudge(-0.02, 0)">◀ 좌</button>
+      <button class="btn-sub" style="flex:1" onclick="nudge(0, -0.02)">▲ 상</button>
+      <button class="btn-sub" style="flex:1" onclick="nudge(0, 0.02)">▼ 하</button>
+      <button class="btn-sub" style="flex:1" onclick="nudge(0.02, 0)">우 ▶</button>
+      <button class="btn-sub" onclick="setPos('TL')">초기화</button>
+    </div>
+    <div class="row">
+      <label>보드 크기</label>
+      <input type="range" id="boardScale" min="25" max="75" value="44" oninput="updateScaleLabel(); saveAndDraw();">
+      <span class="val-badge" id="scaleLabel">44%</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>✏️ 보드판 글자 바로 수정</h3>
+    <div class="row" id="ewrap-f1">
+      <label>공사명</label>
+      <textarea id="e-f1" data-sync="f1" style="min-height:46px;"></textarea>
+    </div>
+    <div class="row" id="ewrap-f2">
+      <label>공사구간</label>
+      <input type="text" id="e-f2" data-sync="f2">
+    </div>
+    <div class="grid-2col">
+      <div class="mini-field" id="ewrap-f3">
+        <label>일자</label>
+        <input type="text" id="e-f3" data-sync="f3">
+      </div>
+      <div class="mini-field" id="ewrap-f4">
+        <label>시설물명</label>
+        <input type="text" id="e-f4" data-sync="f4">
+      </div>
+    </div>
+    <div class="row" id="ewrap-manhole">
+      <label>맨홀번호</label>
+      <input type="text" id="e-fManhole" data-sync="fManhole">
+      <button class="btn-sub" onclick="incField('fManhole')">+1</button>
+    </div>
+    <div class="row" id="ewrap-f5">
+      <label>측점번호</label>
+      <input type="text" id="e-f5" data-sync="f5">
+      <button class="btn-sub" onclick="incField('f5')">+1</button>
+    </div>
+    <div class="grid-2col">
+      <div class="mini-field" id="ewrap-f6">
+        <label>관종</label>
+        <input type="text" id="e-f6" data-sync="f6">
+      </div>
+      <div class="mini-field" id="ewrap-f7">
+        <label>관경</label>
+        <input type="text" id="e-f7" data-sync="f7">
+      </div>
+    </div>
+    <div class="grid-2col">
+      <div class="mini-field" id="ewrap-f8">
+        <label>이격거리</label>
+        <input type="text" id="e-f8" data-sync="f8">
+      </div>
+      <div class="mini-field" id="ewrap-f9">
+        <label>심도</label>
+        <input type="text" id="e-f9" data-sync="f9">
+      </div>
+    </div>
+
+    <button class="btn-save" id="saveBtnEdit" style="display:none;" onclick="saveToGallery()">💾 수정본 갤러리(사진 앱)에 저장</button>
+    <div class="hint" id="saveHintEdit" style="display:none;">
+      저장 버튼이 열리지 않으면 이미지를 <b>길게 눌러 '사진에 저장'</b>을 선택하세요.
+    </div>
+  </div>
+</div>
+
+<!-- ================= [탭 4] 찍었던 사진 모아보기 ================= -->
+<div class="tab-panel" id="tab-4">
+  <div class="card">
+    <h3>
+      <span>4. 사진모아보기</span>
+      <span class="count-badge" id="photoCountBadge">총 0장</span>
+    </h3>
+    <div class="search-bar">
+      <input type="text" id="photoSearchInput" placeholder="측점번호, 맨홀번호, 시설물명 검색..." oninput="renderRecentPhotos()">
+      <button class="btn-sub" onclick="document.getElementById('photoSearchInput').value=''; renderRecentPhotos();">전체</button>
+    </div>
+    <div id="emptyState" class="empty-state">아직 촬영하거나 불러온 사진이 없습니다.<br><b>2. 사진촬영</b> 탭에서 사진을 찍어보세요.</div>
+    <div class="recent-grid" id="recentGrid"></div>
+  </div>
+</div>
+
+<!-- ================= 서식 칸 설정 모달 ================= -->
+<div class="modal-backdrop" id="columnModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h4>🧩 서식 칸 표시 설정</h4>
+      <button class="btn-sub btn-xs" onclick="closeColumnModal()">닫기</button>
+    </div>
+    <div class="tpl-desc" style="margin-top:0;">
+      체크를 해제한 칸은 입력 화면과 보드판 그림에서 삭제(숨김)됩니다.
+    </div>
+    <div class="col-toggle-grid" id="colToggleGrid"></div>
+    <div class="row">
+      <button class="btn-sub" style="flex:1;" onclick="setAllColumnsVisible(true)">전체 표시</button>
+      <button class="btn-blue" style="flex:1.4;" onclick="closeColumnModal()">적용 완료</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 기록 관리 모달 ================= -->
+<div class="modal-backdrop" id="historyModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h4>🗂️ 입력 기록 관리 (수정·삭제)</h4>
+      <button class="btn-sub btn-xs" onclick="closeHistoryModal()">닫기</button>
+    </div>
+    <div class="row">
+      <select id="histFieldSelect" onchange="onHistFieldChange()">
+        <option value="f4">시설물명 목록</option>
+        <option value="f6">관종 목록</option>
+        <option value="f7">관경 목록</option>
+        <option value="f1">공사명 이전 기록</option>
+        <option value="f2">공사구간 이전 기록</option>
+        <option value="f3">최근 일자 목록</option>
+      </select>
+    </div>
+    <div class="row">
+      <input type="text" id="histItemInput" placeholder="새 항목 추가 또는 수정할 내용...">
+      <button class="btn-blue" id="histSaveBtn" onclick="saveHistoryItem()">추가</button>
+      <button class="btn-sub" id="histCancelEditBtn" style="display:none;" onclick="cancelHistoryEdit()">취소</button>
+    </div>
+    <div class="hist-manage-list" id="histManageList"></div>
+    <button class="btn-sub" style="width:100%;" onclick="closeHistoryModal()">완료</button>
+  </div>
+</div>
+
+<script>
+const ALL_FIELDS = ['f1', 'f2', 'f3', 'f4', 'fManhole', 'f5', 'f6', 'f7', 'f8', 'f9'];
+const FIELD_LABELS = {
+  f1: '공사명',
+  f2: '공사구간',
+  f3: '일자',
+  f4: '시설물명',
+  fManhole: '맨홀번호',
+  f5: '측점번호',
+  f6: '관종',
+  f7: '관경',
+  f8: '이격거리',
+  f9: '심도'
+};
+const HISTORY_FIELDS = ['f1', 'f2', 'f3', 'f4', 'f6', 'f7'];
+const MAX_HISTORY = 30;
+const MAX_RECENT_PHOTOS = 50;
+
+const DEFAULT_PRESETS = {
+  f4: ['제수변', '소화전', '공기변', '이토변', '관로', '배전간선', '맨홀'],
+  f6: ['주철(소프트)', 'ELP', 'DCIP', 'PE', 'STS', 'PVC'],
+  f7: ['200', '100X1\n150X3', '50', '80', '100', '150', '300']
+};
+
+const BUILTIN_TEMPLATES = [
+  {
+    id: 'tpl_default_pipe',
+    name: '기본 관로 서식 (7행)',
+    visibleFields: { f1: true, f2: true, f3: true, f4: true, fManhole: false, f5: true, f6: true, f7: true, f8: true, f9: true },
+    fields: {
+      f1: '동막-옥정간 도로확포장공사 GIS DB 구축용역',
+      f2: '안성시 사흥리 일원',
+      f4: '제수변',
+      fManhole: '',
+      f5: 'S260604-001J',
+      f6: '주철(소프트)',
+      f7: '200',
+      f8: '직접측량',
+      f9: ''
+    }
+  },
+  {
+    id: 'tpl_power_survey',
+    name: '배전탐사 서식 (5행)',
+    visibleFields: { f1: true, f2: false, f3: true, f4: false, fManhole: false, f5: true, f6: true, f7: true, f8: false, f9: true },
+    fields: {
+      f1: '안성테크노벨리 일반산단 배전간선\n설치공사 위치탐사 용역',
+      f2: '',
+      f4: '',
+      fManhole: '',
+      f5: 'E250324-014',
+      f6: 'ELP',
+      f7: '100X1\n150X3',
+      f8: '',
+      f9: '측설'
+    }
+  },
+  {
+    id: 'tpl_manhole',
+    name: '맨홀 서식 (맨홀번호 포함)',
+    visibleFields: { f1: true, f2: true, f3: true, f4: true, fManhole: true, f5: true, f6: true, f7: true, f8: true, f9: true },
+    fields: {
+      f1: '동막-옥정간 도로확포장공사 GIS DB 구축용역',
+      f2: '안성시 사흥리 일원',
+      f4: '맨홀',
+      fManhole: 'UM001',
+      f5: 'S260604-001J',
+      f6: '주철(소프트)',
+      f7: '200',
+      f8: '직접측량',
+      f9: ''
+    }
+  }
+];
+
+let templates = [];
+let currentTemplateId = 'tpl_default_pipe';
+let visibleFields = { f1: true, f2: true, f3: true, f4: true, fManhole: false, f5: true, f6: true, f7: true, f8: true, f9: true };
+let loadedImg = null;
+let currentPhotoId = null;
+let currentPos = 'TL';
+let boardBox = { x: 0, y: 0, w: 0, h: 0 };
+let relPos = { x: 0.025, y: 0.025 };
+let isDragging = false;
+let dragOffset = { x: 0, y: 0 };
+let fieldHistory = { f1: [], f2: [], f3: [], f4: [], f6: [], f7: [] };
+let editingHistIndex = null;
+
+const shootCanvasEl = document.getElementById('shootCanvas');
+const editCanvasEl = document.getElementById('editCanvas');
+
+function getActiveCanvas() {
+  return document.getElementById('tab-3').classList.contains('active') ? editCanvasEl : shootCanvasEl;
+}
+
+function getWrapId(fieldId, isEdit = false) {
+  const prefix = isEdit ? 'ewrap-' : 'wrap-';
+  return prefix + (fieldId === 'fManhole' ? 'manhole' : fieldId);
+}
+
+function applyVisibleFieldsUI() {
+  ALL_FIELDS.forEach(fid => {
+    const show = !!visibleFields[fid];
+    const mainWrap = document.getElementById(getWrapId(fid, false));
+    const editWrap = document.getElementById(getWrapId(fid, true));
+    if (mainWrap) mainWrap.style.display = show ? 'flex' : 'none';
+    if (editWrap) editWrap.style.display = (fid === 'f3' || fid === 'f4' || fid === 'f6' || fid === 'f7' || fid === 'f8' || fid === 'f9')
+      ? (show ? 'flex' : 'none')
+      : (show ? 'flex' : 'none');
+  });
+}
+
+function openColumnModal() {
+  const grid = document.getElementById('colToggleGrid');
+  grid.innerHTML = '';
+  ALL_FIELDS.forEach(fid => {
+    const labelEl = document.createElement('label');
+    labelEl.className = 'col-toggle-item';
+
+    const chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.checked = !!visibleFields[fid];
+    chk.onchange = () => {
+      visibleFields[fid] = chk.checked;
+      applyVisibleFieldsUI();
+      saveAndDraw();
+    };
+
+    const span = document.createElement('span');
+    span.textContent = FIELD_LABELS[fid];
+
+    labelEl.append(chk, span);
+    grid.appendChild(labelEl);
+  });
+  document.getElementById('columnModal').classList.add('open');
+}
+
+function closeColumnModal() {
+  document.getElementById('columnModal').classList.remove('open');
+}
+
+function setAllColumnsVisible(flag) {
+  ALL_FIELDS.forEach(fid => { visibleFields[fid] = !!flag; });
+  if (!flag) visibleFields.f5 = true;
+  applyVisibleFieldsUI();
+  openColumnModal();
+  saveAndDraw();
+}
+
+function syncEditInputsFromMain() {
+  ALL_FIELDS.forEach(id => {
+    const mainEl = document.getElementById(id);
+    const editEl = document.getElementById('e-' + id);
+    if (mainEl && editEl && editEl.value !== mainEl.value) {
+      editEl.value = mainEl.value;
+    }
+  });
+}
+
+function clearInputField(fieldId) {
+  const el = document.getElementById(fieldId);
+  if (!el) return;
+  el.value = '';
+  el.focus();
+  syncEditInputsFromMain();
+  saveAndDraw();
+}
+
+function resetInputFields() {
+  if (!confirm('현재 보드판 입력 내용을 서식 기본값으로 되돌릴까요?')) return;
+  const tpl = templates.find(t => t.id === currentTemplateId) || BUILTIN_TEMPLATES[0];
+  if (tpl && tpl.fields) {
+    Object.keys(tpl.fields).forEach(fid => {
+      const el = document.getElementById(fid);
+      if (el) el.value = tpl.fields[fid];
+    });
+  }
+  document.getElementById('f3').value = formatToday();
+  syncEditInputsFromMain();
+  saveAndDraw();
+}
+
+function openHistoryModal() {
+  editingHistIndex = null;
+  document.getElementById('histItemInput').value = '';
+  document.getElementById('histSaveBtn').textContent = '추가';
+  document.getElementById('histCancelEditBtn').style.display = 'none';
+  renderHistoryManageList();
+  document.getElementById('historyModal').classList.add('open');
+}
+
+function closeHistoryModal() {
+  editingHistIndex = null;
+  document.getElementById('historyModal').classList.remove('open');
+}
+
+function onHistFieldChange() {
+  editingHistIndex = null;
+  document.getElementById('histItemInput').value = '';
+  document.getElementById('histSaveBtn').textContent = '추가';
+  document.getElementById('histCancelEditBtn').style.display = 'none';
+  renderHistoryManageList();
+}
+
+function renderHistoryManageList() {
+  const fieldId = document.getElementById('histFieldSelect').value;
+  const listEl = document.getElementById('histManageList');
+  const items = fieldHistory[fieldId] || [];
+  listEl.innerHTML = '';
+
+  if (!items.length) {
+    listEl.innerHTML = '<div class="empty-state" style="padding:20px 8px;">저장된 기록이 없습니다.</div>';
+    return;
+  }
+
+  items.forEach((val, idx) => {
+    const row = document.createElement('div');
+    row.className = 'hist-manage-item';
+
+    const txt = document.createElement('div');
+    txt.className = 'hist-manage-text';
+    txt.textContent = val;
+
+    const editBtn = document.createElement('button');
+    editBtn.className = 'btn-sub btn-xs';
+    editBtn.textContent = '수정';
+    editBtn.onclick = () => {
+      editingHistIndex = idx;
+      const inp = document.getElementById('histItemInput');
+      inp.value = val;
+      inp.focus();
+      document.getElementById('histSaveBtn').textContent = '저장';
+      document.getElementById('histCancelEditBtn').style.display = 'inline-block';
+    };
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'btn-red btn-xs';
+    delBtn.textContent = '삭제';
+    delBtn.onclick = () => {
+      if (!confirm(`'${val.replace(/\n+/g, ' ')}' 기록을 삭제할까요?`)) return;
+      fieldHistory[fieldId].splice(idx, 1);
+      localStorage.setItem('boardFieldHistory', JSON.stringify(fieldHistory));
+      renderSelect(fieldId);
+      if (editingHistIndex === idx) cancelHistoryEdit();
+      renderHistoryManageList();
+    };
+
+    row.append(txt, editBtn, delBtn);
+    listEl.appendChild(row);
+  });
+}
+
+function cancelHistoryEdit() {
+  editingHistIndex = null;
+  document.getElementById('histItemInput').value = '';
+  document.getElementById('histSaveBtn').textContent = '추가';
+  document.getElementById('histCancelEditBtn').style.display = 'none';
+}
+
+function saveHistoryItem() {
+  const fieldId = document.getElementById('histFieldSelect').value;
+  const inp = document.getElementById('histItemInput');
+  const val = inp.value.trim();
+  if (!val) return;
+
+  const list = fieldHistory[fieldId] || [];
+  if (editingHistIndex !== null && list[editingHistIndex] !== undefined) {
+    list[editingHistIndex] = val;
+  } else {
+    if (!list.includes(val)) list.unshift(val);
+  }
+  fieldHistory[fieldId] = list.slice(0, MAX_HISTORY);
+  localStorage.setItem('boardFieldHistory', JSON.stringify(fieldHistory));
+  renderSelect(fieldId);
+  cancelHistoryEdit();
+  renderHistoryManageList();
+}
+
+function initTemplates(savedTemplates, savedActiveId, savedVisibleFields) {
+  const customOnly = Array.isArray(savedTemplates)
+    ? savedTemplates.filter(t => !BUILTIN_TEMPLATES.some(b => b.id === t.id))
+    : [];
+  templates = [...BUILTIN_TEMPLATES, ...customOnly];
+  if (savedActiveId && templates.some(t => t.id === savedActiveId)) {
+    currentTemplateId = savedActiveId;
+  } else {
+    currentTemplateId = BUILTIN_TEMPLATES[0].id;
+  }
+  const active = templates.find(t => t.id === currentTemplateId) || templates[0];
+  visibleFields = {
+    f1: true, f2: true, f3: true, f4: true, fManhole: false,
+    f5: true, f6: true, f7: true, f8: true, f9: true,
+    ...(active && active.visibleFields ? active.visibleFields : {}),
+    ...(savedVisibleFields || {})
+  };
+  renderTemplateSelect();
+  applyVisibleFieldsUI();
+}
+
+function renderTemplateSelect() {
+  const selects = [document.getElementById('templateSelect'), document.getElementById('editTemplateSelect')];
+  selects.forEach(sel => {
+    if (!sel) return;
+    sel.innerHTML = '';
+    templates.forEach(t => {
+      const opt = document.createElement('option');
+      opt.value = t.id;
+      opt.textContent = t.name;
+      if (t.id === currentTemplateId) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  });
+  const active = templates.find(t => t.id === currentTemplateId) || templates[0];
+  const badgeText = active ? active.name : '서식';
+  document.getElementById('activeTplBadge1').textContent = badgeText;
+  document.getElementById('activeTplBadge3').textContent = badgeText;
+}
+
+function loadSelectedTemplate(tplId) {
+  const tpl = templates.find(t => t.id === tplId);
+  if (!tpl) return;
+  currentTemplateId = tpl.id;
+  if (tpl.visibleFields) {
+    visibleFields = {
+      f1: true, f2: true, f3: true, f4: true, fManhole: false,
+      f5: true, f6: true, f7: true, f8: true, f9: true,
+      ...tpl.visibleFields
+    };
+  }
+  applyVisibleFieldsUI();
+  renderTemplateSelect();
+
+  if (tpl.fields) {
+    Object.keys(tpl.fields).forEach(fid => {
+      const el = document.getElementById(fid);
+      if (el) el.value = tpl.fields[fid];
+    });
+  }
+  syncEditInputsFromMain();
+  saveAndDraw();
+}
+
+function saveAsNewTemplate() {
+  const name = prompt('저장할 새 서식 이름을 입력하세요:');
+  if (!name || !name.trim()) return;
+  const fieldsObj = {};
+  ALL_FIELDS.forEach(id => {
+    if (id !== 'f3') fieldsObj[id] = document.getElementById(id).value;
+  });
+  const newTpl = {
+    id: 'tpl_custom_' + Date.now(),
+    name: name.trim(),
+    visibleFields: { ...visibleFields },
+    fields: fieldsObj
+  };
+  templates.push(newTpl);
+  currentTemplateId = newTpl.id;
+  persistTemplates();
+  renderTemplateSelect();
+  alert(`'${newTpl.name}' 서식이 저장되었습니다.`);
+}
+
+function renameCurrentTemplate() {
+  if (BUILTIN_TEMPLATES.some(b => b.id === currentTemplateId)) {
+    alert('기본 제공 서식 3종은 이름을 바꿀 수 없습니다.\n새 서식 저장으로 만든 서식의 이름을 변경해 주세요.');
+    return;
+  }
+  const idx = templates.findIndex(t => t.id === currentTemplateId);
+  if (idx === -1) return;
+  const nextName = prompt('새 서식 이름을 입력하세요:', templates[idx].name);
+  if (!nextName || !nextName.trim()) return;
+  templates[idx] = { ...templates[idx], name: nextName.trim() };
+  persistTemplates();
+  renderTemplateSelect();
+  alert(`서식 이름이 '${templates[idx].name}'(으)로 변경되었습니다.`);
+}
+
+function overwriteCurrentTemplate() {
+  const idx = templates.findIndex(t => t.id === currentTemplateId);
+  if (idx === -1) return;
+  const fieldsObj = {};
+  ALL_FIELDS.forEach(id => {
+    if (id !== 'f3') fieldsObj[id] = document.getElementById(id).value;
+  });
+  templates[idx] = { ...templates[idx], visibleFields: { ...visibleFields }, fields: fieldsObj };
+  persistTemplates();
+  alert(`'${templates[idx].name}' 서식에 현재 입력값과 칸 구성이 저장되었습니다.`);
+}
+
+function deleteCurrentTemplate() {
+  if (BUILTIN_TEMPLATES.some(b => b.id === currentTemplateId)) {
+    alert('기본 제공 서식 3종은 삭제할 수 없습니다.');
+    return;
+  }
+  const target = templates.find(t => t.id === currentTemplateId);
+  if (!target) return;
+  if (!confirm(`'${target.name}' 서식을 삭제할까요?`)) return;
+  templates = templates.filter(t => t.id !== currentTemplateId);
+  currentTemplateId = BUILTIN_TEMPLATES[0].id;
+  persistTemplates();
+  loadSelectedTemplate(currentTemplateId);
+}
+
+function persistTemplates() {
+  const customOnly = templates.filter(t => !BUILTIN_TEMPLATES.some(b => b.id === t.id));
+  localStorage.setItem('boardCustomTemplates', JSON.stringify(customOnly));
+  localStorage.setItem('boardActiveTemplateId', currentTemplateId);
+}
+
+function switchTab(num) {
+  [1, 2, 3, 4].forEach(n => {
+    document.getElementById(`tabBtn-${n}`).classList.toggle('active', n === num);
+    document.getElementById(`tab-${n}`).classList.toggle('active', n === num);
+  });
+  if (num === 3) {
+    renderTemplateSelect();
+    applyVisibleFieldsUI();
+    syncEditInputsFromMain();
+  }
+  if (num === 2 || num === 3) draw();
+  if (num === 4) renderRecentPhotos();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function copyShareCode() {
+  const payload = {
+    code: (document.getElementById('roomCode').value || 'DEFAULT').trim(),
+    f1: document.getElementById('f1').value.trim(),
+    f2: document.getElementById('f2').value.trim(),
+    ts: Date.now()
+  };
+  const encoded = 'BOARD_SHARE:' + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(encoded).then(() => {
+      setSyncBadge('공유코드 복사됨');
+      alert(`현장 공유 코드가 복사되었습니다!\n\n[공사명] ${payload.f1}\n[공사구간] ${payload.f2}`);
+    }).catch(() => prompt('아래 코드를 복사해 팀원에게 보내세요:', encoded));
+  } else {
+    prompt('아래 코드를 복사해 팀원에게 보내세요:', encoded);
+  }
+}
+
+async function pasteShareCode() {
+  let raw = '';
+  if (navigator.clipboard && navigator.clipboard.readText) {
+    try { raw = await navigator.clipboard.readText(); } catch (e) {}
+  }
+  if (!raw || !raw.includes('BOARD_SHARE:')) {
+    raw = prompt('팀원에게 받은 공유 코드(BOARD_SHARE:...)를 붙여넣으세요:') || '';
+  }
+  if (!raw.includes('BOARD_SHARE:')) return;
+  try {
+    const b64 = raw.trim().split('BOARD_SHARE:')[1].trim();
+    const data = JSON.parse(decodeURIComponent(escape(atob(b64))));
+    if (data.code) document.getElementById('roomCode').value = data.code;
+    if (data.f1) { document.getElementById('f1').value = data.f1; recordValue('f1', data.f1); }
+    if (data.f2) { document.getElementById('f2').value = data.f2; recordValue('f2', data.f2); }
+    syncEditInputsFromMain();
+    saveAndDraw();
+    setSyncBadge('공유 적용됨');
+    alert(`공유 정보를 불러왔습니다!\n\n[코드] ${data.code}\n[공사명] ${data.f1}\n[공사구간] ${data.f2}`);
+  } catch (err) {
+    alert('공유 코드 형식이 올바르지 않습니다.');
+  }
+}
+
+function setSyncBadge(text) {
+  const el = document.getElementById('syncBadge');
+  el.textContent = text;
+  setTimeout(() => { el.textContent = '대기중'; }, 3500);
+}
+
+function openPhotoDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('BoardPhotoDB', 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('photos')) {
+        db.createObjectStore('photos', { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function savePhotoRecord(record) {
+  try {
+    const db = await openPhotoDB();
+    const tx = db.transaction('photos', 'readwrite');
+    const store = tx.objectStore('photos');
+    store.put(record);
+    const getAllReq = store.getAll();
+    getAllReq.onsuccess = () => {
+      const items = getAllReq.result.sort((a, b) => (b.createdAt || b.updatedAt) - (a.createdAt || a.updatedAt));
+      if (items.length > MAX_RECENT_PHOTOS) {
+        items.slice(MAX_RECENT_PHOTOS).forEach(old => store.delete(old.id));
+      }
+    };
+    tx.oncomplete = () => renderRecentPhotos();
+  } catch (e) {}
+}
+
+async function getAllPhotoRecords() {
+  try {
+    const db = await openPhotoDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction('photos', 'readonly');
+      const req = tx.objectStore('photos').getAll();
+      req.onsuccess = () => resolve((req.result || []).sort((a, b) => (b.createdAt || b.updatedAt) - (a.createdAt || a.updatedAt)));
+      req.onerror = () => resolve([]);
+    });
+  } catch (e) { return []; }
+}
+
+async function deletePhotoRecord(id, e) {
+  if (e) e.stopPropagation();
+  const db = await openPhotoDB();
+  const tx = db.transaction('photos', 'readwrite');
+  tx.objectStore('photos').delete(id);
+  tx.oncomplete = () => {
+    if (currentPhotoId === id) { currentPhotoId = null; updateEditBanner(); }
+    renderRecentPhotos();
+  };
+}
+
+function updateEditBanner() {
+  const banner = document.getElementById('editBanner');
+  if (currentPhotoId) {
+    const labelNo = document.getElementById('fManhole').value || document.getElementById('f5').value || '측점없음';
+    document.getElementById('editBannerText').textContent = `✏️ 수정 중: ${labelNo}`;
+    banner.style.display = 'flex';
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+function exitEditMode() {
+  currentPhotoId = null;
+  updateEditBanner();
+  renderRecentPhotos();
+}
+
+function getCurrentFormState() {
+  const fields = {};
+  ALL_FIELDS.forEach(id => { fields[id] = document.getElementById(id).value; });
+  return {
+    fields,
+    templateId: currentTemplateId,
+    visibleFields: { ...visibleFields },
+    pos: currentPos,
+    relPos: { ...relPos },
+    scale: document.getElementById('boardScale').value
+  };
+}
+
+function createThumbDataUrl(img) {
+  const c = document.createElement('canvas');
+  const ratio = Math.min(360 / img.width, 270 / img.height, 1);
+  c.width = Math.round(img.width * ratio);
+  c.height = Math.round(img.height * ratio);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.72);
+}
+
+async function syncCurrentPhotoState() {
+  updateEditBanner();
+  if (!currentPhotoId || !loadedImg) return;
+  const records = await getAllPhotoRecords();
+  const existing = records.find(r => r.id === currentPhotoId);
+  if (!existing) return;
+  await savePhotoRecord({ ...existing, ...getCurrentFormState(), updatedAt: Date.now() });
+}
+
+function togglePhotoActionButtons(show) {
+  const disp = show ? 'block' : 'none';
+  ['saveBtnShoot', 'goEditBtn', 'saveHintShoot', 'saveBtnEdit', 'saveHintEdit'].forEach(id => {
+    document.getElementById(id).style.display = disp;
+  });
+}
+
+async function restorePhotoRecord(id) {
+  const records = await getAllPhotoRecords();
+  const rec = records.find(r => r.id === id);
+  if (!rec) return;
+  currentPhotoId = rec.id;
+  if (rec.templateId && templates.some(t => t.id === rec.templateId)) {
+    currentTemplateId = rec.templateId;
+  }
+  if (rec.visibleFields) {
+    visibleFields = { ...visibleFields, ...rec.visibleFields };
+  }
+  applyVisibleFieldsUI();
+  renderTemplateSelect();
+  ALL_FIELDS.forEach(fid => { if (rec.fields && rec.fields[fid] !== undefined) document.getElementById(fid).value = rec.fields[fid]; });
+  syncEditInputsFromMain();
+  if (rec.scale) { document.getElementById('boardScale').value = rec.scale; updateScaleLabel(); }
+  if (rec.pos) currentPos = rec.pos;
+  if (rec.relPos) relPos = { ...rec.relPos };
+  document.querySelectorAll('.btn-pos').forEach(btn => btn.classList.toggle('active', btn.dataset.pos === currentPos));
+  loadedImg = new Image();
+  loadedImg.onload = function() {
+    togglePhotoActionButtons(true);
+    updateEditBanner();
+    switchTab(3);
+  };
+  loadedImg.src = rec.imgDataUrl;
+}
+
+async function renderRecentPhotos() {
+  const records = await getAllPhotoRecords();
+  const gridEl = document.getElementById('recentGrid');
+  const emptyEl = document.getElementById('emptyState');
+  document.getElementById('photoCountBadge').textContent = `총 ${records.length}장`;
+
+  const kw = (document.getElementById('photoSearchInput').value || '').trim().toLowerCase();
+  const filtered = kw ? records.filter(r => {
+    const f = r.fields || {};
+    return `${f.f5||''} ${f.fManhole||''} ${f.f4||''} ${f.f6||''} ${f.f7||''} ${f.f2||''} ${f.f3||''}`.toLowerCase().includes(kw);
+  }) : records;
+
+  gridEl.innerHTML = '';
+  emptyEl.style.display = filtered.length ? 'none' : 'block';
+  if (!filtered.length && records.length) {
+    emptyEl.innerHTML = '검색 결과가 없습니다.';
+  } else if (!records.length) {
+    emptyEl.innerHTML = '아직 촬영하거나 불러온 사진이 없습니다.<br><b>2. 사진촬영</b> 탭에서 사진을 찍어보세요.';
+  }
+
+  filtered.forEach(rec => {
+    const f = rec.fields || {};
+    const item = document.createElement('div');
+    item.className = 'recent-item' + (rec.id === currentPhotoId ? ' active' : '');
+    item.onclick = () => restorePhotoRecord(rec.id);
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'recent-del'; delBtn.textContent = '×';
+    delBtn.onclick = (e) => deletePhotoRecord(rec.id, e);
+
+    const img = document.createElement('img');
+    img.src = rec.thumbDataUrl || rec.imgDataUrl;
+
+    const pt = document.createElement('div');
+    pt.className = 'recent-point';
+    const mainNo = f.fManhole ? `${f.f5 || ''} · ${f.fManhole}` : (f.f5 || '측점없음');
+    pt.textContent = `📍 ${mainNo}`;
+
+    const spec = document.createElement('div');
+    spec.className = 'recent-spec';
+    const diaOneLine = (f.f7 || '').replace(/\n+/g, '/');
+    spec.textContent = [f.f4, f.f6, diaOneLine ? `D${diaOneLine}` : ''].filter(Boolean).join(' · ') || '상세내용 없음';
+
+    const meta = document.createElement('div');
+    meta.className = 'recent-meta';
+    meta.textContent = `${f.f3 || ''} ${f.f2 ? '· ' + f.f2 : ''}`.trim();
+
+    const editLink = document.createElement('div');
+    editLink.className = 'recent-edit-link';
+    editLink.textContent = '3번 탭에서 수정 ›';
+
+    item.append(delBtn, img, pt, spec, meta, editLink);
+    gridEl.appendChild(item);
+  });
+}
+
+function formatToday() {
+  const t = new Date();
+  return `${t.getFullYear()}.${String(t.getMonth()+1).padStart(2,'0')}.${String(t.getDate()).padStart(2,'0')}`;
+}
+
+window.onload = function() {
+  document.getElementById('f3').value = formatToday();
+  const saved = JSON.parse(localStorage.getItem('boardConfig') || '{}');
+  ALL_FIELDS.forEach(id => { if (saved[id] !== undefined) document.getElementById(id).value = saved[id]; });
+  if (saved.roomCode) document.getElementById('roomCode').value = saved.roomCode;
+  if (saved.scale) { document.getElementById('boardScale').value = saved.scale; updateScaleLabel(); }
+  if (saved.relPos) relPos = saved.relPos;
+  if (saved.pos) {
+    currentPos = saved.pos;
+    document.querySelectorAll('.btn-pos').forEach(btn => btn.classList.toggle('active', btn.dataset.pos === currentPos));
+  }
+
+  const savedTemplates = JSON.parse(localStorage.getItem('boardCustomTemplates') || '[]');
+  const savedActiveTpl = localStorage.getItem('boardActiveTemplateId') || saved.templateId;
+  initTemplates(savedTemplates, savedActiveTpl, saved.visibleFields);
+
+  const savedHist = JSON.parse(localStorage.getItem('boardFieldHistory') || '{}');
+  HISTORY_FIELDS.forEach(id => {
+    const base = DEFAULT_PRESETS[id] ? [...DEFAULT_PRESETS[id]] : [];
+    const userList = Array.isArray(savedHist[id]) ? savedHist[id] : [];
+    fieldHistory[id] = [...new Set([...userList, ...base])].slice(0, MAX_HISTORY);
+    const val = document.getElementById(id).value.trim();
+    if (val) recordValue(id, val, false);
+  });
+  syncEditInputsFromMain();
+  renderAllSelects();
+  renderRecentPhotos();
+  draw();
+};
+
+function recordValue(fieldId, val, persist = true) {
+  if (!HISTORY_FIELDS.includes(fieldId)) return;
+  const trimmed = (val || '').trim();
+  if (!trimmed) return;
+  const list = (fieldHistory[fieldId] || []).filter(item => item !== trimmed);
+  list.unshift(trimmed);
+  fieldHistory[fieldId] = list.slice(0, MAX_HISTORY);
+  if (persist) localStorage.setItem('boardFieldHistory', JSON.stringify(fieldHistory));
+  renderSelect(fieldId);
+}
+
+function renderSelect(fieldId) {
+  const sel = document.getElementById(`sel-${fieldId}`);
+  if (!sel) return;
+  const label = fieldId === 'f3' ? '최근 일자' : (fieldId === 'f1' || fieldId === 'f2' ? '이전 기록' : '목록');
+  sel.innerHTML = `<option value="">${label}</option>`;
+  (fieldHistory[fieldId] || []).forEach(item => {
+    const opt = document.createElement('option');
+    opt.value = item;
+    const single = item.replace(/\n+/g, ' / ');
+    opt.textContent = single.length > 16 ? single.slice(0, 16) + '…' : single;
+    sel.appendChild(opt);
+  });
+}
+
+function renderAllSelects() { HISTORY_FIELDS.forEach(renderSelect); }
+
+function applyHistorySelect(fieldId, sel) {
+  if (!sel.value) return;
+  document.getElementById(fieldId).value = sel.value;
+  syncEditInputsFromMain();
+  recordValue(fieldId, sel.value);
+  saveAndDraw();
+  sel.value = '';
+}
+
+function updateScaleLabel() { document.getElementById('scaleLabel').textContent = document.getElementById('boardScale').value + '%'; }
+
+function setPos(pos, shouldSave = true) {
+  currentPos = pos;
+  const scaleRatio = parseInt(document.getElementById('boardScale').value, 10) / 100;
+  const estH = scaleRatio * 1.15;
+  relPos.x = (pos === 'TR' || pos === 'BR') ? Math.max(0.02, 0.975 - scaleRatio) : 0.025;
+  relPos.y = (pos === 'BL' || pos === 'BR') ? Math.max(0.02, 0.975 - estH) : 0.025;
+  document.querySelectorAll('.btn-pos').forEach(btn => btn.classList.toggle('active', btn.dataset.pos === pos));
+  if (shouldSave) saveAndDraw();
+}
+
+function nudge(dx, dy) {
+  relPos.x = Math.min(Math.max(0, relPos.x + dx), 0.9);
+  relPos.y = Math.min(Math.max(0, relPos.y + dy), 0.9);
+  saveAndDraw();
+}
+
+function saveAndDraw() {
+  const config = {
+    pos: currentPos,
+    relPos,
+    scale: document.getElementById('boardScale').value,
+    roomCode: document.getElementById('roomCode').value,
+    templateId: currentTemplateId,
+    visibleFields: { ...visibleFields }
+  };
+  ALL_FIELDS.forEach(id => { config[id] = document.getElementById(id).value; });
+  localStorage.setItem('boardConfig', JSON.stringify(config));
+  localStorage.setItem('boardActiveTemplateId', currentTemplateId);
+  draw();
+  syncCurrentPhotoState();
+}
+
+function incField(fieldId) {
+  const el = document.getElementById(fieldId);
+  el.value = el.value.replace(/(\d+)(?!.*\d)/, (m) => String(parseInt(m, 10) + 1).padStart(m.length, '0'));
+  syncEditInputsFromMain();
+  saveAndDraw();
+}
+
+document.querySelectorAll('input[type="text"], textarea').forEach(el => {
+  if (el.id === 'photoSearchInput' || el.id === 'histItemInput') return;
+  if (el.dataset.sync) {
+    el.addEventListener('input', () => {
+      const target = document.getElementById(el.dataset.sync);
+      if (target) target.value = el.value;
+      saveAndDraw();
+    });
+    el.addEventListener('change', () => {
+      if (HISTORY_FIELDS.includes(el.dataset.sync)) recordValue(el.dataset.sync, el.value);
+    });
+    el.addEventListener('blur', () => {
+      if (HISTORY_FIELDS.includes(el.dataset.sync)) recordValue(el.dataset.sync, el.value);
+    });
+  } else {
+    el.addEventListener('input', () => {
+      syncEditInputsFromMain();
+      saveAndDraw();
+    });
+    el.addEventListener('change', () => { if (HISTORY_FIELDS.includes(el.id)) recordValue(el.id, el.value); });
+    el.addEventListener('blur', () => { if (HISTORY_FIELDS.includes(el.id)) recordValue(el.id, el.value); });
+  }
+});
+
+function getCanvasCoords(canvas, cx, cy) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: (cx - rect.left) * (canvas.width / rect.width), y: (cy - rect.top) * (canvas.height / rect.height) };
+}
+
+[shootCanvasEl, editCanvasEl].forEach(c => {
+  c.addEventListener('pointerdown', (e) => {
+    const pt = getCanvasCoords(c, e.clientX, e.clientY);
+    if (pt.x >= boardBox.x && pt.x <= boardBox.x + boardBox.w && pt.y >= boardBox.y && pt.y <= boardBox.y + boardBox.h) {
+      isDragging = true; dragOffset = { x: pt.x - boardBox.x, y: pt.y - boardBox.y };
+    }
+  });
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!isDragging) return;
+  const c = getActiveCanvas();
+  const pt = getCanvasCoords(c, e.clientX, e.clientY);
+  const nx = Math.min(Math.max(0, pt.x - dragOffset.x), Math.max(0, c.width - boardBox.w));
+  const ny = Math.min(Math.max(0, pt.y - dragOffset.y), Math.max(0, c.height - boardBox.h));
+  relPos = { x: c.width ? nx / c.width : 0.025, y: c.height ? ny / c.height : 0.025 };
+  draw();
+});
+window.addEventListener('pointerup', () => { if (isDragging) { isDragging = false; saveAndDraw(); } });
+
+function compressOriginal(img) {
+  const maxDim = 2048;
+  const ratio = Math.min(maxDim / img.width, maxDim / img.height, 1);
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * ratio); c.height = Math.round(img.height * ratio);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.88);
+}
+
+function loadPhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  HISTORY_FIELDS.forEach(id => recordValue(id, document.getElementById(id).value));
+  const reader = new FileReader();
+  reader.onload = (evt) => {
+    const tmp = new Image();
+    tmp.onload = () => {
+      const dataUrl = compressOriginal(tmp);
+      loadedImg = new Image();
+      loadedImg.onload = async () => {
+        togglePhotoActionButtons(true);
+        syncEditInputsFromMain();
+        draw();
+        const now = Date.now();
+        currentPhotoId = 'photo_' + now;
+        updateEditBanner();
+        await savePhotoRecord({ id: currentPhotoId, imgDataUrl: dataUrl, thumbDataUrl: createThumbDataUrl(loadedImg), ...getCurrentFormState(), createdAt: now, updatedAt: now });
+      };
+      loadedImg.src = dataUrl;
+    };
+    tmp.src = evt.target.result;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+}
+
+async function saveToGallery() {
+  HISTORY_FIELDS.forEach(id => recordValue(id, document.getElementById(id).value));
+  await syncCurrentPhotoState();
+  const baseName = document.getElementById('fManhole').value || document.getElementById('f5').value || '보드판';
+  const fileName = `${baseName.replace(/[^a-zA-Z0-9가-힣_-]/g, '_')}.jpg`;
+  const targetCanvas = getActiveCanvas();
+
+  targetCanvas.toBlob(async (blob) => {
+    if (!blob) return;
+    const file = new File([blob], fileName, { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: fileName }); return; } catch (err) { if (err.name === 'AbortError') return; }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = fileName;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, 'image/jpeg', 0.92);
+}
+
+function drawOnCanvas(canvasEl) {
+  const ctx = canvasEl.getContext('2d');
+  const w = loadedImg ? loadedImg.width : 800;
+  const h = loadedImg ? loadedImg.height : 600;
+  canvasEl.width = w; canvasEl.height = h;
+
+  if (loadedImg) ctx.drawImage(loadedImg, 0, 0, w, h);
+  else {
+    ctx.fillStyle = '#e5e5ea'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#8e8e93'; ctx.font = 'bold 24px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('사진을 찍거나 불러오면 여기에 합성됩니다', w / 2, h / 2); ctx.textAlign = 'left';
+  }
+
+  const scaleRatio = parseInt(document.getElementById('boardScale').value, 10) / 100;
+  const bw = loadedImg ? Math.round(w * scaleRatio) : Math.round(760 * (scaleRatio / 0.44) * 0.5);
+  const rowH = Math.round(bw * 0.095);
+  const fontSize = Math.round(rowH * 0.52);
+  const lineW = Math.max(2, Math.round(bw * 0.004));
+  const pad = Math.round(bw * 0.025);
+  const col1 = Math.round(bw * 0.25);
+  const col3 = Math.round(bw * 0.62);
+  const col4 = Math.round(bw * 0.78);
+
+  ctx.font = `bold ${fontSize}px "Malgun Gothic", sans-serif`;
+  ctx.textBaseline = 'middle';
+
+  const drawText = (txt, x, y, maxW) => ctx.fillText(txt || '', x + pad, y, maxW - pad * 2);
+
+  function splitTwoLines(rawText, maxCharsPerLine) {
+    const lines = (rawText || '').split('\n').map(s => s.trim()).filter(Boolean);
+    if (lines.length >= 2) return [lines[0], lines.slice(1).join(' ')];
+    const joined = lines[0] || '';
+    if (joined.length <= maxCharsPerLine) return [joined];
+    const mid = Math.ceil(joined.length / 2);
+    const sp = joined.lastIndexOf(' ', mid + 3);
+    const idx = sp > 4 ? sp : mid;
+    return [joined.slice(0, idx).trim(), joined.slice(idx).trim()];
+  }
+
+  const rowsToRender = [];
+
+  if (visibleFields.f1) {
+    rowsToRender.push({ type: 'project', label: '공사명', value: document.getElementById('f1').value });
+  }
+  ['f2', 'f3', 'f4', 'fManhole', 'f5'].forEach(fid => {
+    if (visibleFields[fid]) {
+      const dispLabel = fid === 'f3' ? '일 자' : FIELD_LABELS[fid];
+      rowsToRender.push({ type: 'full', label: dispLabel, value: document.getElementById(fid).value });
+    }
+  });
+
+  const hasPair1 = visibleFields.f6 || visibleFields.f7;
+  const hasPair2 = visibleFields.f8 || visibleFields.f9;
+  if (hasPair1) {
+    rowsToRender.push({
+      type: 'pair',
+      leftShow: !!visibleFields.f6,
+      leftLabel: '관종',
+      leftVal: document.getElementById('f6').value,
+      rightShow: !!visibleFields.f7,
+      rightLabel: '관경',
+      rightVal: document.getElementById('f7').value.replace(/\n+/g, ' / ')
+    });
+  }
+  if (hasPair2) {
+    rowsToRender.push({
+      type: 'pair',
+      leftShow: !!visibleFields.f8,
+      leftLabel: '이격거리',
+      leftVal: document.getElementById('f8').value,
+      rightShow: !!visibleFields.f9,
+      rightLabel: '심도',
+      rightVal: document.getElementById('f9').value
+    });
+  }
+
+  if (!rowsToRender.length) {
+    boardBox = { x: 0, y: 0, w: 0, h: 0 };
+    return;
+  }
+
+  const rowHeights = rowsToRender.map(r => (r.type === 'project' ? Math.round(rowH * 1.65) : rowH));
+  const totalH = rowHeights.reduce((acc, v) => acc + v, 0);
+  const bx = Math.min(Math.max(0, Math.round(w * relPos.x)), Math.max(0, w - bw));
+  const by = Math.min(Math.max(0, Math.round(h * relPos.y)), Math.max(0, h - totalH));
+  boardBox = { x: bx, y: by, w: bw, h: totalH };
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(bx, by, bw, totalH);
+  ctx.strokeStyle = '#000000';
+  ctx.lineWidth = lineW;
+  ctx.strokeRect(bx, by, bw, totalH);
+
+  let curTop = by;
+  ctx.fillStyle = '#000000';
+
+  rowsToRender.forEach((r, idx) => {
+    const rh = rowHeights[idx];
+    const midY = curTop + rh / 2;
+
+    if (idx > 0) {
+      ctx.beginPath();
+      ctx.moveTo(bx, curTop);
+      ctx.lineTo(bx + bw, curTop);
+      ctx.stroke();
+    }
+
+    if (r.type === 'project') {
+      ctx.beginPath();
+      ctx.moveTo(bx + col1, curTop);
+      ctx.lineTo(bx + col1, curTop + rh);
+      ctx.stroke();
+
+      drawText(r.label, bx, midY, col1);
+      const pLines = splitTwoLines(r.value, 15);
+      if (pLines.length === 2) {
+        drawText(pLines[0], bx + col1, curTop + rh * 0.32, bw - col1);
+        drawText(pLines[1], bx + col1, curTop + rh * 0.68, bw - col1);
+      } else {
+        drawText(pLines[0], bx + col1, midY, bw - col1);
+      }
+    } else if (r.type === 'full') {
+      ctx.beginPath();
+      ctx.moveTo(bx + col1, curTop);
+      ctx.lineTo(bx + col1, curTop + rh);
+      ctx.stroke();
+
+      drawText(r.label, bx, midY, col1);
+      drawText(r.value, bx + col1, midY, bw - col1);
+    } else if (r.type === 'pair') {
+      if (r.leftShow && r.rightShow) {
+        [col1, col3, col4].forEach(cx => {
+          ctx.beginPath();
+          ctx.moveTo(bx + cx, curTop);
+          ctx.lineTo(bx + cx, curTop + rh);
+          ctx.stroke();
+        });
+        drawText(r.leftLabel, bx, midY, col1);
+        drawText(r.leftVal, bx + col1, midY, col3 - col1);
+        drawText(r.rightLabel, bx + col3, midY, col4 - col3);
+        drawText(r.rightVal, bx + col4, midY, bw - col4);
+      } else if (r.leftShow) {
+        ctx.beginPath();
+        ctx.moveTo(bx + col1, curTop);
+        ctx.lineTo(bx + col1, curTop + rh);
+        ctx.stroke();
+        drawText(r.leftLabel, bx, midY, col1);
+        drawText(r.leftVal, bx + col1, midY, bw - col1);
+      } else if (r.rightShow) {
+        ctx.beginPath();
+        ctx.moveTo(bx + col1, curTop);
+        ctx.lineTo(bx + col1, curTop + rh);
+        ctx.stroke();
+        drawText(r.rightLabel, bx, midY, col1);
+        drawText(r.rightVal, bx + col1, midY, bw - col1);
+      }
+    }
+
+    curTop += rh;
+  });
+}
+
+function draw() {
+  drawOnCanvas(shootCanvasEl);
+  drawOnCanvas(editCanvasEl);
+}
+
+function forceReload() {
+  const url = new URL(window.location.href);
+  url.searchParams.set('v', Date.now());
+  window.location.replace(url.toString());
+}
+</script>
+</body>
+</html>
