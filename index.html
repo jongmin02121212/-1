@@ -72,6 +72,7 @@
   .canvas-wrap { text-align: center; }
   canvas { max-width: 100%; border: 1px solid #ddd; border-radius: 8px; touch-action: none; }
   .hint { font-size: 12px; color: #666; text-align: center; margin-top: 8px; line-height: 1.4; }
+  .shoot-scale-box { margin-top: 10px; padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
   .val-badge { width: 42px; text-align: right; font-size: 12.5px; font-weight: bold; color: #007aff; flex-shrink: 0; }
   .grid-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 9px; }
   .grid-2col .mini-field { display: flex; flex-direction: column; gap: 4px; }
@@ -259,7 +260,14 @@
     </div>
     <div class="canvas-wrap" id="shootCanvasWrap">
       <canvas id="shootCanvas"></canvas>
-      <div class="hint">보드판 몸통을 끌면 이동, 오른쪽 아래 파란 점을 끌면 전체 크기가 조절됩니다.</div>
+      <div class="hint">보드판 몸통을 끌면 이동, 오른쪽 아래 파란 점을 끌거나 아래 슬라이더로 크기를 조절하세요.</div>
+      <div class="shoot-scale-box">
+        <div class="row">
+          <label>보드 크기</label>
+          <input type="range" id="boardScaleShoot" min="25" max="75" value="44" oninput="syncScaleFrom('boardScaleShoot'); saveAndDraw();">
+          <span class="val-badge" id="scaleLabelShoot">44%</span>
+        </div>
+      </div>
       <button class="btn-save" id="saveBtnShoot" style="display:none;" onclick="saveToGallery()">💾 갤러리(사진 앱)에 저장</button>
       <button class="btn-sub" id="goEditBtn" style="display:none; width:100%; margin-top:8px; padding:11px;" onclick="switchTab(3)">✏️ 글자·위치·크기 바로 수정 (3번 탭)</button>
       <div class="hint" id="saveHintShoot" style="display:none;">
@@ -318,7 +326,7 @@
     </div>
     <div class="row">
       <label>보드 크기</label>
-      <input type="range" id="boardScale" min="25" max="75" value="44" oninput="updateScaleLabel(); saveAndDraw();">
+      <input type="range" id="boardScale" min="25" max="75" value="44" oninput="syncScaleFrom('boardScale'); saveAndDraw();">
       <span class="val-badge" id="scaleLabel">44%</span>
     </div>
   </div>
@@ -1169,7 +1177,7 @@ async function restorePhotoRecord(id) {
   renderTemplateSelect();
   ALL_FIELDS.forEach(fid => { if (rec.fields && rec.fields[fid] !== undefined) document.getElementById(fid).value = rec.fields[fid]; });
   syncEditInputsFromMain();
-  if (rec.scale) { document.getElementById('boardScale').value = rec.scale; updateScaleLabel(); }
+  if (rec.scale) { setScaleValue(rec.scale); }
   if (rec.pos) currentPos = rec.pos;
   if (rec.relPos) relPos = { ...rec.relPos };
   document.querySelectorAll('.btn-pos').forEach(btn => btn.classList.toggle('active', btn.dataset.pos === currentPos));
@@ -1243,12 +1251,26 @@ function formatToday() {
   return `${t.getFullYear()}.${String(t.getMonth()+1).padStart(2,'0')}.${String(t.getDate()).padStart(2,'0')}`;
 }
 
+function setScaleValue(val) {
+  const clamped = Math.min(Math.max(parseInt(val, 10) || 44, 25), 75);
+  document.getElementById('boardScale').value = String(clamped);
+  document.getElementById('boardScaleShoot').value = String(clamped);
+  document.getElementById('scaleLabel').textContent = clamped + '%';
+  document.getElementById('scaleLabelShoot').textContent = clamped + '%';
+}
+
+function syncScaleFrom(sourceId) {
+  const srcEl = document.getElementById(sourceId);
+  if (!srcEl) return;
+  setScaleValue(srcEl.value);
+}
+
 window.onload = function() {
   document.getElementById('f3').value = formatToday();
   const saved = JSON.parse(localStorage.getItem('boardConfig') || '{}');
   ALL_FIELDS.forEach(id => { if (saved[id] !== undefined) document.getElementById(id).value = saved[id]; });
   if (saved.roomCode) document.getElementById('roomCode').value = saved.roomCode;
-  if (saved.scale) { document.getElementById('boardScale').value = saved.scale; updateScaleLabel(); }
+  if (saved.scale) { setScaleValue(saved.scale); }
   if (saved.relPos) relPos = saved.relPos;
   if (saved.pos) {
     currentPos = saved.pos;
@@ -1308,8 +1330,6 @@ function applyHistorySelect(fieldId, sel) {
   saveAndDraw();
   sel.value = '';
 }
-
-function updateScaleLabel() { document.getElementById('scaleLabel').textContent = document.getElementById('boardScale').value + '%'; }
 
 function setPos(pos, shouldSave = true) {
   currentPos = pos;
@@ -1447,8 +1467,7 @@ window.addEventListener('pointermove', (e) => {
     const maxW = baseW * 0.75;
     const newW = Math.min(Math.max(pt.x - boardBox.x, minW), maxW);
     const nextScale = Math.round((newW / baseW) * 100);
-    document.getElementById('boardScale').value = String(Math.min(Math.max(nextScale, 25), 75));
-    updateScaleLabel();
+    setScaleValue(nextScale);
     draw();
     return;
   }
