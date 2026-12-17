@@ -152,7 +152,7 @@
       <button class="btn-red" onclick="deleteCurrentTemplate()">삭제</button>
     </div>
     <div class="tpl-desc">
-      • <b>칸 설정</b>에서 항목을 숨기거나 켤 수 있고, <b>크기 설정</b>에서 각 칸의 <b>가로 폭·높이·글자 크기</b>를 따로 조절할 수 있습니다.
+      • <b>칸 설정</b>에서 항목을 숨기거나 켤 수 있고, <b>크기 설정</b>에서 각 칸의 <b>가로 폭·높이·글자 크기</b>를 따로 조절하면 보드판 외곽선도 함께 줄어듭니다.
     </div>
   </div>
 
@@ -431,7 +431,7 @@
       <button class="btn-sub btn-xs" onclick="closeSizeModal()">닫기</button>
     </div>
     <div class="tpl-desc" style="margin-top:0;">
-      한 줄 항목(맨홀번호·공사구간·일자·시설물명·측점번호)은 <b>가로 폭</b>을 줄여 길이를 맞출 수 있습니다.
+      한 줄 항목(맨홀번호·공사구간·일자·시설물명·측점번호)은 <b>가로 폭</b>을 줄이면 보드판 자체가 줄어듭니다.
     </div>
     <div class="size-manage-list" id="sizeManageList"></div>
     <div class="row">
@@ -1718,22 +1718,29 @@ function drawOnCanvas(canvasEl, options = {}) {
   }
 
   const totalH = rowsToRender.reduce((acc, r) => acc + r.height, 0);
+  const maxRowW = rowsToRender.reduce((acc, r) => {
+    const rw = r.type === 'full'
+      ? Math.max(col1 + Math.round(bw * 0.12), Math.round(bw * (r.widthScale ?? 1)))
+      : bw;
+    return Math.max(acc, rw);
+  }, col1 + Math.round(bw * 0.12));
+
   const bx = isInputPreview
-    ? Math.max(12, Math.round((w - bw) / 2))
-    : Math.min(Math.max(0, Math.round(w * relPos.x)), Math.max(0, w - bw));
+    ? Math.max(12, Math.round((w - maxRowW) / 2))
+    : Math.min(Math.max(0, Math.round(w * relPos.x)), Math.max(0, w - maxRowW));
   const by = isInputPreview
     ? Math.max(12, Math.round((h - totalH) / 2))
     : Math.min(Math.max(0, Math.round(h * relPos.y)), Math.max(0, h - totalH));
 
   if (!isInputPreview) {
-    boardBox = { x: bx, y: by, w: bw, h: totalH };
+    boardBox = { x: bx, y: by, w: maxRowW, h: totalH };
   }
 
   ctx.strokeStyle = '#000000';
   ctx.lineWidth = lineW;
 
   let curTop = by;
-  rowsToRender.forEach((r, idx) => {
+  rowsToRender.forEach((r) => {
     const rh = r.height;
     const midY = curTop + rh / 2;
     const rowW = r.type === 'full'
@@ -1743,13 +1750,6 @@ function drawOnCanvas(canvasEl, options = {}) {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(bx, curTop, rowW, rh);
     ctx.strokeRect(bx, curTop, rowW, rh);
-
-    if (idx > 0 && rowW < bw) {
-      ctx.beginPath();
-      ctx.moveTo(bx, curTop);
-      ctx.lineTo(bx + bw, curTop);
-      ctx.stroke();
-    }
 
     ctx.fillStyle = '#000000';
 
@@ -1831,7 +1831,7 @@ function drawOnCanvas(canvasEl, options = {}) {
 
   if (!isInputPreview) {
     const hr = Math.max(9, Math.round(bw * 0.024));
-    const hx = bx + bw;
+    const hx = bx + maxRowW;
     const hy = by + totalH;
     handleBox = { x: hx, y: hy, r: hr };
 
