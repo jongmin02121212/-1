@@ -3,10 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>공사보드판 v1.4</title>
+<title>공사보드판 v1.6</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg-page: #f2f2f7;
@@ -88,7 +91,7 @@
     --canvas-empty-text: #94a3b8;
   }
 
-  body { font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; margin: 0; padding: 12px 12px 28px; background: var(--bg-page); color: var(--text-main); transition: background 0.18s, color 0.18s; }
+  body { font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; margin: 0; padding: 12px 12px 28px; background: var(--bg-page); color: var(--text-main); transition: background 0.18s, color 0.18s; }
 
   .app-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding: 0 2px; gap: 6px; flex-wrap: wrap; }
   .title-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -107,11 +110,11 @@
   .row { display: flex; gap: 6px; align-items: center; margin-bottom: 9px; position: relative; }
   .row:last-child { margin-bottom: 0; }
   .row label { width: 64px; font-size: 13px; font-weight: bold; color: var(--text-sub); flex-shrink: 0; }
-  input[type="text"], select, textarea { flex: 1; padding: 9px; border: 1px solid var(--border-input); border-radius: 8px; font-size: 14px; background: var(--bg-subtle); color: var(--text-main); min-width: 0; box-sizing: border-box; }
+  input[type="text"], select, textarea { flex: 1; padding: 9px; border: 1px solid var(--border-input); border-radius: 8px; font-size: 14px; background: var(--bg-subtle); color: var(--text-main); min-width: 0; box-sizing: border-box; font-family: inherit; }
   textarea { resize: vertical; min-height: 54px; line-height: 1.35; }
   select.hist-select { max-width: 92px; font-size: 12px; background: var(--bg-soft); color: var(--accent); font-weight: 600; border-color: var(--border-mid); }
   input[type="range"] { flex: 1; accent-color: var(--accent); }
-  button { padding: 9px 10px; border: none; border-radius: 8px; font-weight: bold; font-size: 12.5px; cursor: pointer; flex-shrink: 0; }
+  button { padding: 9px 10px; border: none; border-radius: 8px; font-weight: bold; font-size: 12.5px; cursor: pointer; flex-shrink: 0; font-family: inherit; }
   .btn-xs { padding: 5px 8px; font-size: 11.5px; border-radius: 6px; }
   .btn-clear { background: var(--bg-soft); color: var(--text-muted); border: 1px solid var(--border-mid); padding: 8px 9px; font-size: 13px; }
   .btn-cal { background: var(--soft-blue-bg); color: #60a5fa; border: 1px solid var(--soft-blue-border); padding: 8px 9px; font-size: 14px; line-height: 1; }
@@ -212,7 +215,7 @@
 <div class="app-header">
   <div class="title-wrap">
     <h2>🚧 공사보드판</h2>
-    <span class="ver-badge">v1.4</span>
+    <span class="ver-badge">v1.6</span>
     <button class="btn-soft-blue btn-xs" onclick="openChangelogModal()">업데이트 내용</button>
   </div>
   <div class="header-actions">
@@ -543,12 +546,25 @@
 <div class="modal-backdrop" id="changelogModal">
   <div class="modal-card">
     <div class="modal-head">
-      <h4>📋 업데이트 내용 (v1.4)</h4>
+      <h4>📋 업데이트 내용 (v1.6)</h4>
       <button class="btn-sub btn-xs" onclick="closeChangelogModal()">닫기</button>
     </div>
     <div class="changelog-list">
       <div class="changelog-item">
-        <div class="changelog-ver">v1.4 (최신)</div>
+        <div class="changelog-ver">v1.6 (최신)</div>
+        <ul>
+          <li>보드판 캔버스 폰트를 <b>Noto Sans KR 800(ExtraBold)</b> 우선으로 변경해 사진과 유사한 굵기·느낌 반영</li>
+          <li>웹폰트 로딩 완료 시 보드판 미리보기·합성 캔버스 자동 재렌더링</li>
+        </ul>
+      </div>
+      <div class="changelog-item">
+        <div class="changelog-ver">v1.5</div>
+        <ul>
+          <li>Google Fonts <b>Noto Sans KR</b> 웹폰트 적용 및 `document.fonts.ready` 재렌더링 기반 추가</li>
+        </ul>
+      </div>
+      <div class="changelog-item">
+        <div class="changelog-ver">v1.4</div>
         <ul>
           <li>일자 입력칸에 <b>달력 선택 팝업</b> 추가 (날짜 클릭·오늘·지우기 지원) 및 직접 글씨 입력 실시간 반영 유지</li>
         </ul>
@@ -647,7 +663,8 @@
 </div>
 
 <script>
-const APP_VERSION = 'v1.4';
+const APP_VERSION = 'v1.6';
+const BOARD_FONT_FAMILY = '"Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
 const ALL_FIELDS = ['f1', 'f2', 'f3', 'f4', 'fManhole', 'f5', 'f6', 'f7', 'f8', 'f9'];
 const SINGLE_ROW_WIDTH_FIELDS = ['f2', 'f3', 'f4', 'fManhole', 'f5'];
 const FIELD_LABELS = {
@@ -1637,6 +1654,10 @@ window.onload = function() {
   renderAllSelects();
   renderRecentPhotos();
   draw();
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => draw());
+  }
 };
 
 function recordValue(fieldId, val, persist = true) {
@@ -1920,7 +1941,7 @@ function drawOnCanvas(canvasEl, options = {}) {
     ctx.fillStyle = isInputPreview ? previewBg : emptyBg;
     ctx.fillRect(0, 0, w, h);
     if (!isInputPreview) {
-      ctx.fillStyle = emptyText; ctx.font = 'bold 24px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = emptyText; ctx.font = `800 24px ${BOARD_FONT_FAMILY}`; ctx.textAlign = 'center';
       ctx.fillText('사진을 찍거나 불러오면 여기에 합성됩니다', w / 2, h / 2); ctx.textAlign = 'left';
     }
   }
@@ -1941,7 +1962,7 @@ function drawOnCanvas(canvasEl, options = {}) {
 
   const setFontScale = (fid) => {
     const fs = Math.max(9, Math.round(baseFontSize * (fontScales[fid] || 1)));
-    ctx.font = `bold ${fs}px "Malgun Gothic", sans-serif`;
+    ctx.font = `800 ${fs}px ${BOARD_FONT_FAMILY}`;
   };
   const drawText = (txt, x, y, maxW, fid) => {
     setFontScale(fid);
